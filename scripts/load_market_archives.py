@@ -18,6 +18,7 @@ from src.scrapers.market_archives import (  # noqa: E402
     parse_price_bands, parse_short_selling,
 )
 from src.session import NSESession  # noqa: E402
+from src.utils.calendar import is_closed_weekend  # noqa: E402
 
 LOG = logging.getLogger("load_market_archives")
 ROOT = "https://nsearchives.nseindia.com/"
@@ -45,10 +46,15 @@ def _schema(con: sqlite3.Connection) -> None:
     con.commit()
 
 
+def is_final_404(exc: Exception, day: date) -> bool:
+    """NSE sometimes publishes a file days late, so a recent 404 is tried again."""
+    return "HTTP 404" in str(exc) and (date.today() - day).days > 60
+
+
 def _dates(start: date, end: date):
     day = start
     while day <= end:
-        if day.weekday() < 5:
+        if not is_closed_weekend(day):
             yield day
         day += timedelta(days=1)
 
@@ -93,8 +99,9 @@ def run_archives(kind: str, con: sqlite3.Connection, session: NSESession, start:
         except Exception as exc:
             failures += 1
             LOG.debug("%s %s missing/failed: %s", kind, day, exc)
-            if not dry_run and "HTTP 404" in str(exc):  # only a definite 404 is remembered; transient errors are retried next run
+            if "HTTP 404" in str(exc):
                 failures = 0
+            if not dry_run and is_final_404(exc, day):  # only an old 404 is remembered; anything else is retried next run
                 con.execute("INSERT INTO archive_fetch_log(kind,date,status) VALUES(?,?,'missing') ON CONFLICT(kind,date) DO UPDATE SET status='missing'", (kind, day.isoformat()))
                 con.commit()
             if failures >= 15:

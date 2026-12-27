@@ -7,6 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.scrapers.delivery_archives import parse_mto
 from src.session import NSESession
+from scripts.load_market_archives import is_final_404  # noqa: E402
+from src.utils.calendar import is_closed_weekend  # noqa: E402
 
 ROOT = "https://nsearchives.nseindia.com/archives/equities/mto/MTO_{:%d%m%Y}.DAT"
 LOG = logging.getLogger("load_delivery")
@@ -19,7 +21,7 @@ def run(con, session, start, end, delay=1.0, dry_run=False, force=False):
     ok = missing = updated = failures = 0
     d = start
     while d <= end:
-        if d.weekday() < 5:
+        if not is_closed_weekend(d):
             ds = d.isoformat()
             if not force and not dry_run and con.execute("SELECT 1 FROM archive_fetch_log WHERE kind='delivery' AND date=?", (ds,)).fetchone():
                 d += timedelta(days=1); continue
@@ -29,7 +31,7 @@ def run(con, session, start, end, delay=1.0, dry_run=False, force=False):
                 failures += 1; LOG.debug("%s fetch failed: %s", ds, exc)
                 if "HTTP 404" in str(exc):
                     failures = 0; missing += 1
-                    if not dry_run:
+                    if not dry_run and is_final_404(exc, d):
                         con.execute("INSERT INTO archive_fetch_log VALUES('delivery',?,'missing') ON CONFLICT(kind,date) DO UPDATE SET status='missing'", (ds,)); con.commit()
                 if failures >= 15: raise RuntimeError("aborting delivery after 15 consecutive archive failures") from exc
             else:

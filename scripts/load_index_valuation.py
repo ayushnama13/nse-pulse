@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.scrapers.archive_loaders import parse_index_valuation
 from src.session import NSESession
+from src.utils.calendar import is_closed_weekend  # noqa: E402
 
 URL = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{:%d%m%Y}.csv"
 
@@ -18,7 +19,7 @@ def main():
     dates=[date.fromisoformat(r[0]) for r in con.execute('SELECT DISTINCT date FROM index_eod WHERE date BETWEEN ? AND ? GROUP BY date HAVING COUNT(pe)=0 ORDER BY date',(start.isoformat(),a.end.isoformat()))]
     with NSESession() as session:
         for d in dates:
-            if d.weekday()>4: continue
+            if is_closed_weekend(d): continue
             try: raw=session.download(URL.format(d))
             except Exception as exc:
                 if '404' in str(exc): print(f'{d}: archive not found (holiday/non-trading), skipped'); continue

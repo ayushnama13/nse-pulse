@@ -5,8 +5,10 @@ import argparse, logging, shutil, sqlite3, subprocess, sys, tempfile, time
 from datetime import date, timedelta
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from scripts.load_market_archives import is_final_404
 from src.scrapers.fii_derivatives import parse_fii_stats_csv
 from src.session import NSESession
+from src.utils.calendar import is_closed_weekend
 
 ROOT='https://nsearchives.nseindia.com/content/fo/fii_stats_{:%d-%b-%Y}.xls'
 def convert(raw):
@@ -22,7 +24,7 @@ def convert(raw):
 def run(con,session,start,end,delay=1.5,dry_run=False,force=False):
     ok=missing=count=failures=0; d=start
     while d<=end:
-        if d.weekday()<5:
+        if not is_closed_weekend(d):
             ds=d.isoformat()
             if not force and not dry_run and con.execute("SELECT 1 FROM archive_fetch_log WHERE kind='fii_deriv' AND date=?",(ds,)).fetchone(): d+=timedelta(days=1); continue
             try: rows=parse_fii_stats_csv(convert(session.download(ROOT.format(d))),ds)
@@ -30,7 +32,7 @@ def run(con,session,start,end,delay=1.5,dry_run=False,force=False):
                 failures+=1; logging.debug('%s failed: %s',ds,exc)
                 if 'HTTP 404' in str(exc):
                     failures=0; missing+=1
-                    if not dry_run: con.execute("INSERT INTO archive_fetch_log VALUES('fii_deriv',?,'missing') ON CONFLICT(kind,date) DO UPDATE SET status='missing'",(ds,)); con.commit()
+                    if not dry_run and is_final_404(exc,d): con.execute("INSERT INTO archive_fetch_log VALUES('fii_deriv',?,'missing') ON CONFLICT(kind,date) DO UPDATE SET status='missing'",(ds,)); con.commit()
                 if failures>=15: raise RuntimeError('aborting fii_deriv after 15 consecutive archive failures') from exc
             else:
                 failures=0; ok+=1; count+=len(rows)

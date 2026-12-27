@@ -12,6 +12,13 @@ from .config import CONFIG_DIR, get_holidays
 
 _STALE_AFTER_DAYS = 180  # ~6 months
 
+# Weekend days on which NSE held a full or special session (Diwali, Budget, system tests).
+# The holiday API does not list them, so add new ones here when NSE announces them.
+SPECIAL_SESSIONS = frozenset({
+    date(2023, 11, 12), date(2024, 1, 20), date(2024, 3, 2), date(2024, 5, 18),
+    date(2025, 2, 1), date(2026, 2, 1), date(2026, 11, 8),
+})
+
 
 @lru_cache(maxsize=1)
 def _holiday_set() -> frozenset[date]:
@@ -64,12 +71,16 @@ def is_weekend(d: date) -> bool:
     return d.weekday() >= 5  # 5 = Sat, 6 = Sun
 
 
+def is_closed_weekend(d: date) -> bool:
+    return is_weekend(d) and d not in SPECIAL_SESSIONS
+
+
 def is_holiday(d: date) -> bool:
     return d in _holiday_set()
 
 
 def is_trading_day(d: date) -> bool:
-    return not is_weekend(d) and not is_holiday(d)
+    return d in SPECIAL_SESSIONS or not (is_weekend(d) or is_holiday(d))
 
 
 def previous_trading_day(d: date) -> date:

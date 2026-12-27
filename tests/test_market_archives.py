@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 import sqlite3
 
-from scripts.load_market_archives import _schema, run_archives
+from scripts.load_market_archives import _dates, _schema, is_final_404, run_archives
 from src.scrapers.market_archives import (
     parse_band_changes, parse_fo_ban, parse_market_activity,
     parse_price_bands, parse_short_selling,
@@ -72,3 +72,16 @@ def test_archive_upsert_and_resume_log():
     assert fake.calls == 1
     assert run_archives("ban", con, fake, day, day, delay=0, force=True) == 2
     assert fake.calls == 2
+
+
+def test_weekend_session_is_included():
+    days = list(_dates(date(2026, 11, 6), date(2026, 11, 15)))
+    assert date(2026, 11, 8) in days  # Sunday Diwali session
+    assert date(2026, 11, 7) not in days and date(2026, 11, 14) not in days
+
+
+def test_recent_404_is_retried():
+    gone = RuntimeError("HTTP 404")
+    assert not is_final_404(gone, date.today() - timedelta(days=5))
+    assert is_final_404(gone, date.today() - timedelta(days=90))
+    assert not is_final_404(RuntimeError("timeout"), date.today() - timedelta(days=90))

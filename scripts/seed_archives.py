@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.storage.database import init_db, upsert_records  # noqa: E402
 from src.storage.models import IndexEOD, SymbolSector  # noqa: E402
 from src.universe import set_universe  # noqa: E402
+from src.utils.calendar import is_closed_weekend  # noqa: E402
 
 BASE = "https://nsearchives.nseindia.com/content/indices"
 HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36"}
@@ -55,7 +56,7 @@ def seed_indices(days: int) -> int:
     total, d = 0, date.today()
     for _ in range(days):
         d -= timedelta(days=1)
-        if d.weekday() >= 5:
+        if is_closed_weekend(d):
             continue
         text = _get(f"{BASE}/ind_close_all_{d:%d%m%Y}.csv")
         if not text:  # holiday / not published

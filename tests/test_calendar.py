@@ -42,3 +42,9 @@ def test_trading_days_between_excludes_weekends_and_holidays():
     assert date(2026, 1, 25) not in days  # Sunday
     assert date(2026, 1, 23) in days
     assert date(2026, 1, 27) in days
+
+
+def test_special_weekend_session_is_a_trading_day():
+    assert is_trading_day(date(2026, 11, 8))  # Diwali session on a Sunday
+    assert is_trading_day(date(2025, 2, 1))   # Budget Saturday
+    assert not is_trading_day(date(2026, 11, 7))
