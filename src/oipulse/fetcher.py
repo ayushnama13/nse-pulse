@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Lock
 
 from nse import NSE
+from nse.transport import Transport
 
 from .config import INDEX_SYMBOLS
 
@@ -17,6 +18,11 @@ _nse: NSE | None = None
 _lock = Lock()            # lifecycle (init/shutdown)
 _call_lock = Lock()       # serializes optionChain calls — cookie cache is a file
 _recovery_lock = Lock()   # serializes shutdown+init recovery cycles
+# NSE moved its site to nseindia.in and the old host answers 301, which the
+# `nse` library does not follow (checked with nse 5.1.0).
+NSE.base_url = "https://www.nseindia.in/api"
+Transport._fetch_cookies = lambda self: self.request("https://www.nseindia.in/option-chain").cookies
+
 COOKIE_DIR = Path(__file__).resolve().parents[2] / "data" / ".nse_cache"
 COOKIE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -66,27 +72,27 @@ def fetch_option_chain(symbol: str, expiry: datetime | None = None) -> dict:
     # First attempt under the call lock so two threads can't race the cookie file.
     with _call_lock:
         try:
-            return _validate(_client().optionChain(sym, expiry_date=expiry))
+            return _validate(_client().option_chain(sym, expiry_date=expiry))
         except Exception as e:
-            log.error(f"[Fetcher] optionChain failed for {sym}: {e}; reinitializing")
+            log.error(f"[Fetcher] option_chain failed for {sym}: {e}; reinitializing")
     # Recovery outside _call_lock so the retry can acquire it cleanly.
     with _recovery_lock:
         shutdown(); init()
     with _call_lock:
-        return _validate(_client().optionChain(sym, expiry_date=expiry))
+        return _validate(_client().option_chain(sym, expiry_date=expiry))
 
 
 def fetch_compiled_chain(symbol: str, expiry: datetime) -> dict:
     sym = _normalize(symbol)
     with _call_lock:
         try:
-            return _client().compileOptionChain(sym, expiryDate=expiry)
+            return _client().compile_option_chain(sym, expiry_date=expiry)
         except Exception as e:
-            log.error(f"[Fetcher] compileOptionChain failed for {sym}: {e}; reinitializing")
+            log.error(f"[Fetcher] compile_option_chain failed for {sym}: {e}; reinitializing")
     with _recovery_lock:
         shutdown(); init()
     with _call_lock:
-        return _client().compileOptionChain(sym, expiryDate=expiry)
+        return _client().compile_option_chain(sym, expiry_date=expiry)
 
 
 def _resilient(method: str, *args, **kwargs):

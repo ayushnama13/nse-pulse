@@ -14,8 +14,8 @@
     <tr>
       <td class="py-1.5 px-3 font-medium">{{ r.source }}</td>
       <td><span class="pill pill-{{ 'ok' if r.status=='success' else ('unhealthy' if r.status=='unhealthy' else ('err' if r.status=='failed' else 'warn')) }}">{{ r.status }}</span></td>
-      <td class="text-slate-600">{{ r.started_at.strftime('%Y-%m-%d %H:%M:%S') if r.started_at else "—" }}</td>
-      <td class="text-slate-600">{{ r.finished_at.strftime('%Y-%m-%d %H:%M:%S') if r.finished_at else "—" }}</td>
+      <td class="text-slate-600">{{ (r.started_at|string)[:19] if r.started_at else "—" }}</td>
+      <td class="text-slate-600">{{ (r.finished_at|string)[:19] if r.finished_at else "—" }}</td>
       <td class="num">{{ r.rows_written | num(0) }}</td>
       <td class="text-xs text-red-600">{{ (r.error_message or "")[:160] }}</td>
     </tr>
@@ -38,7 +38,7 @@
       <td>{{ r.source }}</td>
       <td>{% if r.symbol %}<a href="/company/{{ r.symbol }}" class="text-blue-600 hover:underline">{{ r.symbol }}</a>{% else %}—{% endif %}</td>
       <td><span class="pill pill-{{ 'ok' if r.status=='success' else ('unhealthy' if r.status=='unhealthy' else ('err' if r.status=='failed' else 'warn')) }}">{{ r.status }}</span></td>
-      <td class="text-xs text-slate-500">{{ r.started_at.strftime('%Y-%m-%d %H:%M:%S') if r.started_at else "—" }}</td>
+      <td class="text-xs text-slate-500">{{ (r.started_at|string)[:19] if r.started_at else "—" }}</td>
       <td class="num">{{ r.rows_written | num(0) }}</td>
       <td class="text-xs text-red-600">{{ (r.error_message or "")[:140] }}</td>
     </tr>
@@ -84,7 +84,7 @@
       <td>{{ r.issue_type }}</td>
       <td><span class="pill pill-{{ 'err' if r.severity=='high' else ('warn' if r.severity=='medium' else 'info') }}">{{ r.severity }}</span></td>
       <td class="text-slate-600">{{ r.description }}</td>
-      <td class="text-xs text-slate-500">{{ r.detected_at.strftime('%Y-%m-%d %H:%M') if r.detected_at else "—" }}</td>
+      <td class="text-xs text-slate-500">{{ (r.detected_at|string)[:16] if r.detected_at else "—" }}</td>
     </tr>
     {% endfor %}
     </tbody>

@@ -6,7 +6,7 @@
  */
 
 import * as echarts from 'echarts/core'
-import { BarChart, LineChart, HeatmapChart, ScatterChart, CustomChart, GaugeChart } from 'echarts/charts'
+import { BarChart, LineChart, HeatmapChart, ScatterChart, CustomChart, GaugeChart, CandlestickChart } from 'echarts/charts'
 import {
   GridComponent,
   TooltipComponent,
@@ -27,6 +27,7 @@ import type {
   GaugeSeriesOption,
   ScatterSeriesOption,
   CustomSeriesOption,
+  CandlestickSeriesOption,
 } from 'echarts/charts'
 import type {
   GridComponentOption,
@@ -43,6 +44,7 @@ echarts.use([
   ScatterChart,
   CustomChart,
   GaugeChart,
+  CandlestickChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -62,6 +64,7 @@ export type EChartsOption = ComposeOption<
   | GaugeSeriesOption
   | ScatterSeriesOption
   | CustomSeriesOption
+  | CandlestickSeriesOption
   | GridComponentOption
   | TooltipComponentOption
   | LegendComponentOption

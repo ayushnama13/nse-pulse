@@ -59,7 +59,7 @@
           {% set s = r.status %}
           <span class="pill pill-{{ 'ok' if s=='success' else ('unhealthy' if s=='unhealthy' else ('err' if s=='failed' else 'warn')) }}">{{ s }}</span>
         </td>
-        <td class="text-slate-500">{{ r.started_at.strftime('%Y-%m-%d %H:%M') if r.started_at else "—" }}</td>
+        <td class="text-slate-500">{{ (r.started_at|string)[:16] if r.started_at else "—" }}</td>
         <td class="num">{{ r.rows_written | num(0) }}</td>
       </tr>
       {% endfor %}

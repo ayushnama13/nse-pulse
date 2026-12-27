@@ -356,7 +356,7 @@ def company_profile(request: Request, symbol: str):
     )
     prices.reverse()
     price_chart = {
-        "dates": [r["date"].isoformat() for r in prices],
+        "dates": [str(r["date"])[:10] for r in prices],
         "close": [float(r["close"]) for r in prices],
         "volume": [int(r["volume"]) if r["volume"] is not None else 0 for r in prices],
     }

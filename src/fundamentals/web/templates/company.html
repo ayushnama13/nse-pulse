@@ -14,8 +14,8 @@
     {% if company.exchange %}<span>Exchange: {{ company.exchange }}</span>{% endif %}
     {% if company.face_value %}<span>Face value: ₹{{ company.face_value | num(0) }}</span>{% endif %}
     {% if company.listing_date %}<span>Listed: {{ company.listing_date }}</span>{% endif %}
-    {% if company.last_yf_fetch %}<span>YF refresh: {{ company.last_yf_fetch.strftime('%Y-%m-%d %H:%M') }}</span>{% endif %}
-    {% if company.last_screener_fetch %}<span>Screener refresh: {{ company.last_screener_fetch.strftime('%Y-%m-%d %H:%M') }}</span>{% endif %}
+    {% if company.last_yf_fetch %}<span>YF refresh: {{ (company.last_yf_fetch|string)[:16] }}</span>{% endif %}
+    {% if company.last_screener_fetch %}<span>Screener refresh: {{ (company.last_screener_fetch|string)[:16] }}</span>{% endif %}
   </div>
 </div>
 
