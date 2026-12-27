@@ -121,6 +121,13 @@ def _load_chain(snapshot_dates: Optional[list[date]] = None) -> pd.DataFrame:
         q = select(OptionChain)
         if snapshot_dates:
             q = q.where(OptionChain.snapshot_date.in_(snapshot_dates))
+        else:  # stored snapshots never change, so skip the ones already analysed
+            q = q.where(~select(OptionChainSummary.symbol).where(
+                OptionChainSummary.snapshot_date == OptionChain.snapshot_date,
+                OptionChainSummary.snapshot_time == OptionChain.snapshot_time,
+                OptionChainSummary.symbol == OptionChain.symbol,
+                OptionChainSummary.expiry_date == OptionChain.expiry_date,
+            ).exists())
         rows = s.execute(q).scalars().all()
     return pd.DataFrame([{
         "snapshot_date": r.snapshot_date, "snapshot_time": r.snapshot_time,
@@ -133,7 +140,7 @@ def _load_chain(snapshot_dates: Optional[list[date]] = None) -> pd.DataFrame:
 def compute(snapshot_dates: Optional[list[date]] = None) -> int:
     df = _load_chain(snapshot_dates)
     if df.empty:
-        logger.info("No option_chain rows — skipping options analytics.")
+        logger.info("No new option_chain rows — skipping options analytics.")
         return 0
 
     r = _r()

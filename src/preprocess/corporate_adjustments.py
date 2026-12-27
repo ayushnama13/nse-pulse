@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 from typing import Optional
 
 import numpy as np
@@ -10,8 +9,9 @@ import pandas as pd
 from loguru import logger
 from sqlalchemy import select
 
-from ..storage.database import session_scope, upsert_records
-from ..storage.models import BhavcopyEOD, CorporateAction, EquityAdjustedEOD
+from ..storage.database import session_scope
+from ..storage.models import CorporateAction
+from . import _panel
 
 
 _RATIO_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)")
@@ -73,77 +73,58 @@ def _factor_for_action(action_type: str, description: str, prev_close: float | N
     return 1.0
 
 
-def _load_bhav(symbols: list[str] | None) -> pd.DataFrame:
-    with session_scope() as s:
-        q = select(BhavcopyEOD)
-        if symbols:
-            q = q.where(BhavcopyEOD.symbol.in_(symbols))
-        rows = s.execute(q).scalars().all()
-        df = pd.DataFrame([{
-            "date": r.date, "symbol": r.symbol, "series": r.series,
-            "open": r.open, "high": r.high, "low": r.low, "close": r.close,
-            "prev_close": r.prev_close, "volume": r.volume,
-        } for r in rows])
-    return df
+_PRICES = ("open", "high", "low", "close")
 
 
 def _load_corp_actions() -> pd.DataFrame:
     with session_scope() as s:
-        rows = s.execute(select(CorporateAction)).scalars().all()
-        return pd.DataFrame([{
-            "symbol": r.symbol, "action_type": r.action_type,
-            "description": r.description or "", "ex_date": r.ex_date,
-        } for r in rows])
+        rows = s.execute(select(CorporateAction.symbol, CorporateAction.action_type,
+                                CorporateAction.description, CorporateAction.ex_date)).all()
+    df = pd.DataFrame(rows, columns=["symbol", "action_type", "description", "ex_date"])
+    return df.dropna(subset=["ex_date"]).sort_values(["symbol", "ex_date"], kind="stable")
+
+
+def _adjustment_factors(bhav: _panel.Panel, actions: pd.DataFrame) -> np.ndarray:
+    """Per row, the product of the factors of every action with a later ex-date."""
+    factor = np.ones(len(bhav))
+    bounds = bhav.bounds
+    code_of = {name: i for i, name in enumerate(bhav.names)}
+    for ev in actions.itertuples(index=False):
+        code = code_of.get(ev.symbol)
+        if code is None:
+            continue
+        start = bounds[code]
+        ex = np.datetime64(ev.ex_date, "D").astype(np.int64)
+        end = start + np.searchsorted(bhav.day[start:bounds[code + 1]], ex)
+        if end == start:
+            continue
+        # Raw close on the day before the ex-date, used for dividend amounts.
+        prev_close = float(bhav.values["close"][end - 1])
+        factor[start:end] *= _factor_for_action(ev.action_type, ev.description or "", prev_close)
+    return factor
+
+
+def adjust(symbols: list[str] | None = None) -> tuple[int, _panel.Panel | None]:
+    """Refresh equity_adjusted_eod. Returns (rows written, adjusted OHLC panel)."""
+    bhav = _panel.load("bhavcopy_eod", "symbol", [*_PRICES, "volume"], symbols)
+    if not len(bhav):
+        logger.info("No bhavcopy rows — skipping corporate adjustments.")
+        return 0, None
+    factor = _adjustment_factors(bhav, _load_corp_actions())
+    new = {f"adj_{c}": bhav.values[c] * factor for c in _PRICES}
+    new["adj_volume"] = np.trunc(bhav.values["volume"] / factor)
+    new["adj_factor"] = factor
+
+    stored = _panel.load("equity_adjusted_eod", "symbol", list(new), symbols)
+    rows = _panel.changed_rows(bhav, new, stored)
+    del stored
+    values = {c: v[rows] for c, v in new.items()}
+    values["adj_volume"] = values["adj_volume"].astype(np.int64)
+    written = _panel.write("equity_adjusted_eod", "symbol", bhav, rows, values)
+    logger.info("equity_adjusted_eod: {} of {} rows new or changed", written, len(bhav))
+    return written, _panel.Panel(bhav.names, bhav.code, bhav.day,
+                                 {c: new[f"adj_{c}"] for c in ("close", "high", "low")})
 
 
 def compute(symbols: list[str] | None = None) -> int:
-    bhav = _load_bhav(symbols)
-    if bhav.empty:
-        logger.info("No bhavcopy rows — skipping corporate adjustments.")
-        return 0
-    actions = _load_corp_actions()
-
-    bhav = bhav.sort_values(["symbol", "date"]).reset_index(drop=True)
-    out_rows: list[dict] = []
-
-    for symbol, g in bhav.groupby("symbol", sort=False):
-        g = g.sort_values("date").reset_index(drop=True)
-        sym_actions = (
-            actions[actions["symbol"] == symbol].sort_values("ex_date")
-            if not actions.empty else pd.DataFrame(columns=["ex_date", "action_type", "description"])
-        )
-        # adj_factor[i] = product of per-event factors for events with ex_date > date[i]
-        n = len(g)
-        cumulative = np.ones(n, dtype=float)
-        if not sym_actions.empty:
-            dates = g["date"].to_numpy()
-            for _, ev in sym_actions.iterrows():
-                ex = ev["ex_date"]
-                if ex is None:
-                    continue
-                # prev_close on the day immediately before ex (for dividend amount)
-                pre_ex = g[g["date"] < ex].tail(1)
-                prev_close = float(pre_ex["close"].iloc[0]) if not pre_ex.empty else None
-                f = _factor_for_action(ev["action_type"], ev["description"], prev_close)
-                if f == 1.0:
-                    continue
-                mask = dates < np.datetime64(ex)
-                cumulative[mask] *= f
-
-        for i in range(n):
-            f = float(cumulative[i])
-            row = g.iloc[i]
-            out_rows.append({
-                "date": row["date"],
-                "symbol": symbol,
-                "adj_open": float(row["open"]) * f,
-                "adj_high": float(row["high"]) * f,
-                "adj_low": float(row["low"]) * f,
-                "adj_close": float(row["close"]) * f,
-                "adj_volume": int(row["volume"] / f) if f > 0 else int(row["volume"]),
-                "adj_factor": f,
-            })
-
-    written = upsert_records(EquityAdjustedEOD, out_rows)
-    logger.info("equity_adjusted_eod: upserted {} rows", written)
-    return written
+    return adjust(symbols)[0]

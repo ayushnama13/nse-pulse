@@ -259,18 +259,13 @@ def run_for_date(run_date: date, *, scrapers: list[str], dry: bool, preprocess: 
     if not dry:
         if preprocess:
             try:
-                preprocess_summary = preprocess_runner.run_all(snapshot_date=run_date)
+                preprocess_summary = preprocess_runner.run_all(snapshot_date=run_date, scrapers=scrapers)
                 summary["preprocess"] = preprocess_summary
             except Exception as e:
                 logger.error("Preprocessing failed: {}", e)
                 summary["preprocess_error"] = str(e)
 
-        # Mirror today's snapshot to Parquet for the DuckDB analytical layer.
-        try:
-            from src.storage.columnar import sync_to_parquet
-            sync_to_parquet(target_date=run_date)
-        except Exception as e:
-            logger.warning("Parquet sync failed: {}", e)
+            _sync_parquet(run_date)
 
         # Housekeeping: drop archived raw payloads older than retention.
         try:
@@ -280,6 +275,15 @@ def run_for_date(run_date: date, *, scrapers: list[str], dry: bool, preprocess: 
             logger.warning("Archive prune failed: {}", e)
 
     return summary
+
+
+def _sync_parquet(run_date: date) -> None:
+    """Mirror one day to Parquet for the DuckDB analytical layer."""
+    try:
+        from src.storage.columnar import sync_to_parquet
+        sync_to_parquet(target_date=run_date)
+    except Exception as e:
+        logger.warning("Parquet sync failed: {}", e)
 
 
 def _wrap(name: str, target_date: date | None, fn) -> dict:
@@ -335,7 +339,9 @@ def cli() -> None:
             _time.sleep(pause)
         if not args.dry_run:
             logger.info("Backfill done; running preprocessing once")
-            preprocess_runner.run_all()
+            preprocess_runner.run_all(scrapers=enabled)
+            for d in days:  # after preprocessing, so the mirror includes derived rows
+                _sync_parquet(d)
         return
 
     run_date = date.today() if args.date == "today" else datetime.strptime(args.date, "%Y-%m-%d").date()

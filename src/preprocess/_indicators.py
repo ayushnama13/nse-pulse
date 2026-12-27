@@ -46,11 +46,8 @@ def bollinger(s: pd.Series, n: int = 20, k: float = 2.0) -> pd.DataFrame:
 
 def atr(high: pd.Series, low: pd.Series, close: pd.Series, n: int = 14) -> pd.Series:
     prev_close = close.shift(1)
-    tr = pd.concat([
-        (high - low).abs(),
-        (high - prev_close).abs(),
-        (low - prev_close).abs(),
-    ], axis=1).max(axis=1)
+    # fmax ignores the missing previous close on the first row.
+    tr = np.fmax(np.fmax((high - low).abs(), (high - prev_close).abs()), (low - prev_close).abs())
     return tr.ewm(alpha=1.0 / n, adjust=False, min_periods=n).mean()
 
 
@@ -65,7 +62,10 @@ def rolling_drawdown_pct(s: pd.Series) -> pd.Series:
     return (s / running_max - 1.0) * 100.0
 
 
-def rolling_beta(asset_ret: pd.Series, mkt_ret: pd.Series, n: int = 60) -> pd.Series:
-    cov = asset_ret.rolling(n).cov(mkt_ret)
-    var = mkt_ret.rolling(n).var()
-    return cov / var.replace(0, np.nan)
+def rolling_beta(asset_ret, mkt_ret, n: int = 60):
+    """Rolling cov(asset, market) / var(market). Takes two Series or two aligned frames."""
+    x = asset_ret + 0 * mkt_ret  # keep only rows where both are present
+    y = mkt_ret + 0 * asset_ret
+    count = (x + y).notna().astype(float).rolling(n).sum()
+    cov = ((x * y).rolling(n).mean() - x.rolling(n).mean() * y.rolling(n).mean()) * (count / (count - 1))
+    return cov / mkt_ret.rolling(n).var().replace(0, np.nan)

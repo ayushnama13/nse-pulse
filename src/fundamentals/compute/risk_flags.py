@@ -61,15 +61,15 @@ def compute_risk_flags(symbol: str) -> int:
         (symbol,),
     )
     sh = db.fetch_one(
-        "SELECT promoter_pledge_pct,promoter_pct FROM shareholding "
-        "WHERE symbol=%s ORDER BY quarter DESC LIMIT 1",
+        "SELECT pledged_pct_of_promoter FROM promoter_pledge "
+        "WHERE symbol=%s ORDER BY as_of DESC LIMIT 1",
         (symbol,),
     )
 
     details: dict = {}
 
     # ── high_pledge ────────────────────────────────────────────────────────
-    pledge = sh.get("promoter_pledge_pct") if sh else None
+    pledge = sh.get("pledged_pct_of_promoter") if sh else None
     high_pledge = bool(pledge is not None and float(pledge) > 25)
     details["pledge_pct_latest"] = float(pledge) if pledge is not None else None
 

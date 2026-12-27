@@ -16,12 +16,12 @@ Stored into `AnomalyFlags` keyed by (date, symbol). Idempotent upsert.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ..storage.database import session_scope, upsert_records
 from ..storage.models import AnomalyFlags, BhavcopyEOD, EquityFeaturesEOD, SymbolSector
@@ -116,8 +116,22 @@ def _sector_relative(today_feats: pd.DataFrame, sectors: pd.DataFrame) -> pd.Ser
     return rel
 
 
+def _days_without_flags(latest: date, lookback_days: int = 60) -> list[date]:
+    """Recent trading days that were never analysed, e.g. after a missed run."""
+    since = latest - timedelta(days=lookback_days)
+    def rows_per_day(model):
+        with session_scope() as s:
+            return dict(s.execute(select(model.date, func.count()).where(
+                model.date >= since).group_by(model.date)).all())
+
+    traded, flagged = rows_per_day(BhavcopyEOD), rows_per_day(AnomalyFlags)
+    # New listings have too little history for flags, so a done day is never quite full.
+    done = {d for d, n in traded.items() if flagged.get(d, 0) > n / 2}
+    return sorted(set(traded) - done - {latest})
+
+
 def compute() -> int:
-    """Compute anomaly flags for the latest bhavcopy date. Returns rows upserted."""
+    """Flags for the latest bhavcopy date and any recent day that was missed."""
     latest = _latest_date_with_bhavcopy()
     if latest is None:
         logger.info("anomaly.compute: no bhavcopy data yet")
@@ -126,11 +140,15 @@ def compute() -> int:
     bhav = _load_recent_bhav(90)
     if bhav.empty:
         return 0
+    return sum(_compute_day(day, bhav[bhav["date"] <= pd.Timestamp(day)])
+               for day in [*_days_without_flags(latest), latest])
 
+
+def _compute_day(latest: date, bhav: pd.DataFrame) -> int:
     flag_rows: list[dict] = []
     for sym, g in bhav.groupby("symbol"):
         flags = _per_symbol_flags(g)
-        if flags:
+        if flags and flags["date"] == latest:
             flag_rows.append(flags)
 
     if not flag_rows:
