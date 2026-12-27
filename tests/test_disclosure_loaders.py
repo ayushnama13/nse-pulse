@@ -2,8 +2,8 @@ import json
 import sqlite3
 from pathlib import Path
 
+from src.scrapers.insider_trading import parse_filing
 from src.scrapers.disclosure_loaders import (
-    parse_insider,
     parse_sast,
     parse_shp_master,
     parse_shp_xbrl,
@@ -18,12 +18,14 @@ def _json(name):
     return json.loads((FIXTURES / name).read_text())
 
 
-def test_insider_fixture_parses_both_database_shapes():
-    parsed = parse_insider(_json("pit_sym.json"), "RELIANCE")
-    assert len(parsed["insider_trading"]) > 0
-    assert len(parsed["fd_insider_trading"]) > 0
-    assert parsed["insider_trading"][0]["from_date"].startswith("2026-")
-    assert parsed["fd_insider_trading"][0]["date"].count("-") == 2
+def test_insider_filing_yields_one_record_per_trade():
+    filing = {"symbol": "STLNETWORK", "broadcastDateTime": "05-Aug-2026 18:01:02"}
+    trades = parse_filing((FIXTURES / "pit_filing.xml").read_bytes(), filing)
+    assert [(t["from_date"], t["no_of_shares"], t["value"], t["post_holding"]) for t in trades] == [
+        ("2026-08-03", 10000, 247300.0, 60000), ("2026-08-05", 15000, 368400.0, 75000)]
+    assert {(t["person_name"], t["transaction_type"], t["securities_type"]) for t in trades} == {
+        ("Veena Jalan", "Buy", "Equity Shares")}
+    assert trades[0]["broadcast_date"] == "2026-08-05"
 
 
 def test_sast_and_shareholding_master_fixtures_parse():

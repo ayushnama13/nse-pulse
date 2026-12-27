@@ -12,7 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.scrapers.disclosure_loaders import parse_insider, parse_sast, parse_shp_master, parse_shp_xbrl, upsert_rows
+from src.scrapers.disclosure_loaders import parse_sast, parse_shp_master, parse_shp_xbrl, upsert_rows
+from src.scrapers.insider_trading import iter_trades, list_filings
 from src.session import NSESession
 
 API = "https://www.nseindia.com/api/"
@@ -36,6 +37,13 @@ def _schema(connection: sqlite3.Connection | None) -> None:
             source_url TEXT,
             updated_at DATETIME NOT NULL,
             PRIMARY KEY (symbol, as_of)
+        );
+        CREATE TABLE IF NOT EXISTS insider_filings (
+            app_id TEXT PRIMARY KEY,
+            symbol TEXT NOT NULL,
+            broadcast_at TEXT,
+            trades INTEGER NOT NULL,
+            loaded_at DATETIME NOT NULL
         );
         CREATE TABLE IF NOT EXISTS sast_disclosures (
             symbol TEXT NOT NULL,
@@ -99,28 +107,54 @@ def _symbols(connection: sqlite3.Connection | None, args: argparse.Namespace) ->
     return symbols[:args.limit] if args.limit else symbols
 
 
+def _load_insider(args: argparse.Namespace, session: NSESession, connection: sqlite3.Connection | None,
+                  start: date, end: date) -> int:
+    """Load every listed filing once; an interrupted run carries on where it stopped."""
+    filings = list_filings(session, start, end)
+    if args.symbols:
+        wanted = {s.strip().upper() for s in args.symbols.split(",")}
+        filings = [f for f in filings if f["symbol"] in wanted]
+    companies: set[str] = set()
+    if connection is not None:
+        done = {row[0] for row in connection.execute("SELECT app_id FROM insider_filings")}
+        filings = [f for f in filings if f["appId"] not in done]
+        companies = {row[0] for row in connection.execute("SELECT symbol FROM companies")}
+    if args.limit:
+        filings = filings[:args.limit]
+    LOG.info("%d insider filings to download", len(filings))
+
+    count = 0
+    for n, (filing, trades) in enumerate(iter_trades(filings), 1):
+        count += len(trades)
+        if n % 250 == 0:
+            LOG.info("%d of %d filings, %d trades", n, len(filings), count)
+        if connection is None:
+            continue
+        now = datetime.now().isoformat(sep=" ")
+        upsert_rows(connection, "insider_trading",
+                    [{**{k: v for k, v in t.items() if k != "post_holding"}, "created_at": now} for t in trades],
+                    ("symbol", "person_name", "transaction_type", "from_date"),
+                    ("category", "securities_type", "no_of_shares", "value", "to_date", "broadcast_date", "created_at"))
+        upsert_rows(connection, "fd_insider_trading", [{
+            "symbol": t["symbol"], "date": t["from_date"], "insider_name": t["person_name"],
+            "category": t["category"], "transaction": t["transaction_type"], "quantity": t["no_of_shares"],
+            "price": t["value"] / t["no_of_shares"] if t["value"] and t["no_of_shares"] else None,
+            "post_holding": t["post_holding"],
+        } for t in trades if t["symbol"] in companies],
+                    ("symbol", "date", "insider_name", "transaction", "quantity", "price"), ("category", "post_holding"))
+        upsert_rows(connection, "insider_filings", [{
+            "app_id": filing["appId"], "symbol": filing["symbol"], "broadcast_at": filing["broadcastDateTime"],
+            "trades": len(trades), "loaded_at": now}], ("app_id",), ("trades", "loaded_at"))
+    return count
+
+
 def run(command: str, args: argparse.Namespace, session: NSESession,
         connection: sqlite3.Connection | None, state: dict[str, int]) -> int:
     count = 0
     end = date.today()
     start = end - timedelta(days=args.days - 1)
     if command == "insider":
-        symbols = _symbols(connection, args)
-        for symbol in symbols:
-            payload = _request(lambda: session.get(API + "corporates-pit", params={
-                "index": "equities", "symbol": symbol,
-                "from_date": start.strftime("%d-%m-%Y"), "to_date": end.strftime("%d-%m-%Y")}), state)
-            if payload is not None:
-                parsed = parse_insider(payload, symbol)
-                count += len(parsed["insider_trading"])
-                if connection is not None:
-                    upsert_rows(connection, "insider_trading", parsed["insider_trading"],
-                                ("symbol", "person_name", "transaction_type", "from_date"),
-                                ("category", "securities_type", "no_of_shares", "value", "to_date", "broadcast_date", "created_at"))
-                    upsert_rows(connection, "fd_insider_trading", parsed["fd_insider_trading"],
-                                ("symbol", "date", "insider_name", "transaction", "quantity", "price"),
-                                ("category", "post_holding"))
-            _pause()
+        count = _load_insider(args, session, connection, start, end)
     elif command == "sast":
         cursor = start
         while cursor <= end:

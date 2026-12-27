@@ -28,9 +28,9 @@ derivatives:
 corporate:
   actions: "https://www.nseindia.com/api/corporates-corporateActions"
   meetings: "https://www.nseindia.com/api/corporates-board-meetings"
-  results: "https://www.nseindia.com/api/corporates-financial-results"
+  results: "https://www.nseindia.com/api/integrated-filing-results"
   shareholding: "https://www.nseindia.com/api/corporates-shareholding"
-  insider: "https://www.nseindia.com/api/corporates-pit"
+  insider: "https://www.nseindia.com/api/corporates-pit-gg"
   announcements: "https://www.nseindia.com/api/corporate-announcements"
 
 market:

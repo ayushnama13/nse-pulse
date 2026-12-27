@@ -1,58 +1,68 @@
+"""Quarterly results filings.
+
+NSE moved these to "integrated filings" in 2025; `corporates-financial-results` only
+returns quarters up to December 2024.
+"""
 from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from typing import Any
 
 from loguru import logger
 
-from src.scrapers.base import _load_endpoints, _parse_date
+from src.scrapers.base import _fmt_dd_mm_yyyy, _load_endpoints
 from src.session import NSESession
 
-_PERIODS = ("Quarterly", "Annual")
+_PAGE_SIZE = 2000
 
 
-def fetch_financial_results(
-    session: NSESession, period: str = "Quarterly"
-) -> list[dict]:
-    """D3: financial results metadata for equities."""
-    if period not in _PERIODS:
-        raise ValueError(f"period must be one of {_PERIODS}, got {period!r}")
-
-    ep = _load_endpoints()
-    url = ep["corporate"]["results"]
-    data = session.get(url, params={"index": "equities", "period": period})
-    items = data if isinstance(data, list) else data.get("data", [])
-
-    records: list[dict] = []
+def parse_results(items: list[dict[str, Any]]) -> list[dict]:
+    """One row per company and quarter: the latest filing, consolidated if there is one."""
+    best: dict[tuple, tuple] = {}
     for item in items:
-        from_d = _parse_date(
-            item.get("fromDate") or item.get("from_date") or item.get("fr_dt")
-        )
-        to_d = _parse_date(
-            item.get("toDate") or item.get("to_date") or item.get("to_dt")
-        )
-        if from_d is None or to_d is None:
+        symbol = (item.get("symbol") or "").strip()
+        if not symbol or not item.get("qe_Date"):
             continue
-        records.append({
-            "symbol": (item.get("symbol") or item.get("Symbol", "")).strip(),
-            "from_date": from_d,
-            "to_date": to_d,
-            "period": period,
-            "audited": item.get("audited") or item.get("re_broadcast"),
-            "cumulative": item.get("cumulative"),
-            "consolidated": item.get("consolidated") or item.get("xbrl"),
-            "xbrl_link": item.get("xbrl_attachment_link") or item.get("xbrlAttachmentLink"),
+        end = datetime.strptime(item["qe_Date"], "%d-%b-%Y").date()
+        start = date(end.year, end.month - 2, 1) if end.month > 2 else date(end.year - 1, end.month + 10, 1)
+        consolidated = item.get("consolidated") == "Consolidated"
+        filed = datetime.strptime(item["creation_Date"], "%d-%b-%Y %H:%M:%S")
+        rank = (consolidated, filed)
+        key = (symbol, end)
+        if key in best and best[key][0] >= rank:
+            continue
+        best[key] = (rank, {
+            "symbol": symbol,
+            "from_date": start.isoformat(),
+            "to_date": end.isoformat(),
+            "period": "Quarterly",
+            "audited": item.get("audited"),
+            "cumulative": "Non-cumulative",
+            "consolidated": "Consolidated" if consolidated else "Non-Consolidated",
+            "xbrl_link": item.get("xbrl"),
         })
+    return [row for _, row in best.values()]
 
-    logger.info(
-        "Fetched {} financial results records (period={})", len(records), period
-    )
+
+def fetch_financial_results(session: NSESession, from_date: date | None = None,
+                            to_date: date | None = None) -> list[dict]:
+    """Results filed in the window; defaults to the last 30 days."""
+    to_date = to_date or date.today()
+    from_date = from_date or to_date - timedelta(days=29)
+    url = _load_endpoints()["corporate"]["results"]
+    items: list[dict] = []
+    page = 1
+    while True:
+        data = session.get(url, params={
+            "index": "equities", "type": "Integrated Filing- Financials",
+            "from_date": _fmt_dd_mm_yyyy(from_date), "to_date": _fmt_dd_mm_yyyy(to_date),
+            "page": page, "size": _PAGE_SIZE,
+        })
+        batch = data.get("data", [])
+        items += batch
+        if len(batch) < _PAGE_SIZE or len(items) >= data.get("totalCount", 0):
+            break
+        page += 1
+    records = parse_results(items)
+    logger.info("Fetched {} results filings covering {} company-quarters", len(items), len(records))
     return records
-
-
-def fetch_all_financial_results(session: NSESession) -> list[dict]:
-    """Fetch both Quarterly and Annual in one call."""
-    all_records: list[dict] = []
-    for period in _PERIODS:
-        try:
-            all_records.extend(fetch_financial_results(session, period))
-        except Exception as exc:
-            logger.error("Financial results fetch failed period={} exc={}", period, exc)
-    return all_records

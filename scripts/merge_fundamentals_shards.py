@@ -1,9 +1,10 @@
 """Merge data/shards/*.db (written by fetch_fundamentals_shard.py) into data/nse.db.
 
 Run only when no other process is writing nse.db (server stopped, no backfill running).
-Idempotent: INSERT OR REPLACE on each table's primary/unique key. Reports row counts per table.
+Idempotent. Values from a shard win, but its NULLs never blank out figures already stored.
 
     python scripts/merge_fundamentals_shards.py            # merge all shards
+    python scripts/merge_fundamentals_shards.py --name sep26  # merge one shard
     python scripts/merge_fundamentals_shards.py --dry-run  # only count
 """
 from __future__ import annotations
@@ -19,9 +20,10 @@ TABLES = ["financials_annual", "balance_sheet", "cash_flow", "financials_quarter
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dry-run", action="store_true")
+ap.add_argument("--name", default="*", help="shard to merge (default all)")
 args = ap.parse_args()
 
-shards = sorted((ROOT / "data" / "shards").glob("*.db"))
+shards = sorted((ROOT / "data" / "shards").glob(f"{args.name}.db"))
 con = sqlite3.connect(MAIN, timeout=60)
 con.execute("PRAGMA busy_timeout=60000")
 total = {t: 0 for t in TABLES}
@@ -43,7 +45,8 @@ for sh in shards:
         total[t] += n
         if not args.dry_run:
             cl = ",".join(cols)
-            con.execute(f"INSERT OR REPLACE INTO main.{t}({cl}) SELECT {cl} FROM sh.{src}")
+            upd = ",".join(f"{c}=coalesce(excluded.{c}, {t}.{c})" for c in cols)
+            con.execute(f"INSERT INTO main.{t}({cl}) SELECT {cl} FROM sh.{src} WHERE true ON CONFLICT DO UPDATE SET {upd}")
     # companies: only bump last_screener_fetch for fetched symbols
     if not args.dry_run and "companies" in have:
         con.execute(

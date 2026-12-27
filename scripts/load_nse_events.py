@@ -13,11 +13,11 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from src.scrapers.corp_results import fetch_financial_results
 from src.scrapers.event_loaders import (  # noqa: E402
     parse_announcements,
     parse_board_meetings,
     parse_deals,
-    parse_financial_results,
     parse_fii_dii,
 )
 from src.session import NSESession  # noqa: E402
@@ -25,6 +25,7 @@ from src.session import NSESession  # noqa: E402
 API = "https://www.nseindia.com/api/"
 ARCHIVE = "https://nsearchives.nseindia.com/content/equities/"
 DB_PATH = Path(__file__).resolve().parents[1] / "data" / "nse.db"
+DEALS_HISTORY = API + "historicalOR/bulk-block-short-deals"
 LOG = logging.getLogger("load_nse_events")
 
 
@@ -85,6 +86,25 @@ def _write(connection: sqlite3.Connection | None, table: str, rows: list[dict], 
     return upsert_rows(connection, table, rows, conflict, update)
 
 
+def _deal_files(session: NSESession, deal_type: str, filename: str, args: argparse.Namespace, state: dict):
+    """CSV payloads: the latest day, or one per calendar year from --from to --to."""
+    if not args.from_date:
+        payload = _request(session, lambda: session.download(ARCHIVE + filename), state)
+        if payload is not None:
+            yield payload
+        return
+    start = _parse_cli_date(args.from_date)
+    end = _parse_cli_date(args.to_date) if args.to_date else date.today()
+    while start <= end:
+        last = min(date(start.year, 12, 31), end)
+        params = {"optionType": f"{deal_type.lower()}_deals", "from": start.strftime("%d-%m-%Y"),
+                  "to": last.strftime("%d-%m-%Y"), "csv": "true"}
+        payload = _request(session, lambda p=params: session.download(DEALS_HISTORY, p), state)
+        if payload is not None:
+            yield payload
+        start = date(start.year + 1, 1, 1)
+
+
 def run_one(command: str, args: argparse.Namespace, session: NSESession,
             connection: sqlite3.Connection | None, state: dict[str, int]) -> int:
     count = 0
@@ -112,19 +132,11 @@ def run_one(command: str, args: argparse.Namespace, session: NSESession,
             count = _write(connection, "board_meetings", rows, ("symbol", "meeting_date", "purpose"),
                            ("company_name", "details"))
     elif command == "results":
-        for period in args.period:
-            params = {"index": "equities", "period": period}
-            if args.from_date:
-                params["from_date"] = _parse_cli_date(args.from_date).strftime("%d-%m-%Y")
-            if args.to_date:
-                params["to_date"] = _parse_cli_date(args.to_date).strftime("%d-%m-%Y")
-            payload = _request(session, lambda p=params: session.get(API + "corporates-financial-results", params=p), state)
-            if payload is not None:
-                rows = parse_financial_results(payload)
-                count += _write(connection, "financial_results", rows,
-                                ("symbol", "from_date", "to_date"),
-                                ("period", "audited", "cumulative", "consolidated", "xbrl_link"))
-            _pause()
+        window = [_parse_cli_date(v) if v else None for v in (args.from_date, args.to_date)]
+        rows = _request(session, lambda: fetch_financial_results(session, *window), state)
+        if rows:
+            count = _write(connection, "financial_results", rows, ("symbol", "from_date", "to_date"),
+                           ("period", "audited", "cumulative", "consolidated", "xbrl_link"))
     elif command == "fii-dii":
         payload = _request(session, lambda: session.get(API + "fiidiiTradeReact"), state)
         if payload is not None:
@@ -139,12 +151,19 @@ def run_one(command: str, args: argparse.Namespace, session: NSESession,
             deal_filter = getattr(args, "deal_type", None)
             if deal_filter and deal_filter != deal_type:
                 continue
-            payload = _request(session, lambda f=filename: session.download(ARCHIVE + f), state)
-            if payload is not None:
+            # The archive file holds the latest day only; with --from, use the history feed.
+            for payload in _deal_files(session, deal_type, filename, args, state):
                 rows = parse_deals(payload, deal_type)
                 if connection is not None:
-                    rows = [row for row in rows if connection.execute(
-                        "SELECT 1 FROM companies WHERE symbol = ?", (row["symbol"],)).fetchone()]
+                    if deal_type == "BULK" and args.from_date:
+                        now = datetime.now().isoformat(sep=" ")
+                        _write(connection, "bulk_deals", [{
+                            "date": r["date"], "symbol": r["symbol"], "client_name": r["client_name"],
+                            "side": r["transaction"], "quantity": r["quantity"], "avg_price": r["price"],
+                            "created_at": now} for r in rows],
+                               ("date", "symbol", "client_name", "side", "quantity", "avg_price"), ())
+                    known = {row[0] for row in connection.execute("SELECT symbol FROM companies")}
+                    rows = [row for row in rows if row["symbol"] in known]
                 count += _write(connection, "bulk_block_deals", rows,
                                 ("symbol", "date", "deal_type", "client_name", "transaction", "quantity", "price"), ())
             _pause()
@@ -168,14 +187,11 @@ def build_parser() -> argparse.ArgumentParser:
     for command in commands:
         sub = subparsers.add_parser(command, help=f"load {command}")
         sub.add_argument("--dry-run", action="store_true", help="fetch and parse without writing")
-        if command in {"announcements", "results", "all"}:
+        if command in {"announcements", "results", "deals", "all"}:
             sub.add_argument("--from", dest="from_date", help="start date YYYY-MM-DD or DD-MM-YYYY")
             sub.add_argument("--to", dest="to_date", help="end date YYYY-MM-DD or DD-MM-YYYY")
         if command in {"announcements", "all"}:
             sub.add_argument("--days", type=int, default=7)
-        if command in {"results", "all"}:
-            sub.add_argument("--period", action="append", choices=("Quarterly", "Annual"),
-                             help="period to request (repeatable; default both)")
         if command == "deals":
             sub.add_argument("--deal-type", choices=("BULK", "BLOCK"))
     return parser
@@ -185,9 +201,6 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     args = build_parser().parse_args()
     connection = _open_db(args.dry_run)
-    periods = args.period or ["Quarterly", "Annual"] if args.command in {"results", "all"} else None
-    if periods is not None:
-        args.period = periods
     commands = ["announcements", "board-meetings", "results", "fii-dii", "deals"] if args.command == "all" else [args.command]
     state = {"failures": 0}
     try:

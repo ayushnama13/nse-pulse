@@ -3,11 +3,11 @@ import json
 import sqlite3
 from pathlib import Path
 
+from src.scrapers.corp_results import parse_results
 from src.scrapers.event_loaders import (
     parse_announcements,
     parse_board_meetings,
     parse_deals,
-    parse_financial_results,
     parse_fii_dii,
 )
 
@@ -25,7 +25,7 @@ def _json(name):
 def test_parsers_read_saved_nse_fixtures():
     announcements = parse_announcements(_json("announcements.json"))
     meetings = parse_board_meetings(_json("board_meetings.json"))
-    results = parse_financial_results(_json("results.json"))
+    results = parse_results(_json("results.json"))
     flows = parse_fii_dii(_json("fii_dii.json"))
     bulk = parse_deals((FIXTURES / "arch_bulk_csv.bin").read_bytes(), "BULK")
     block = parse_deals((FIXTURES / "arch_block_csv.bin").read_bytes(), "BLOCK")
@@ -38,7 +38,10 @@ def test_parsers_read_saved_nse_fixtures():
     assert len(block) > 0
     assert announcements[0]["broadcast_date"].startswith("2026-")
     assert meetings[0]["meeting_date"] == "2026-11-04"
-    assert results[0]["from_date"] == "2024-10-01"
+    assert (results[0]["from_date"], results[0]["to_date"]) == ("2026-07-01", "2026-09-30")
+    # Standalone and consolidated are filed separately; one row per quarter is kept.
+    assert len({r["to_date"] for r in results}) == len(results)
+    assert results[0]["consolidated"] == "Consolidated"
     assert flows[0]["date"] == "2026-10-30"
     assert {row["category"] for row in flows} == {"DII", "FII"}
     assert all(row["segment"] == "CASH" for row in flows)

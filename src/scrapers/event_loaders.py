@@ -71,27 +71,6 @@ def parse_board_meetings(data: Any) -> list[dict]:
     return rows
 
 
-def parse_financial_results(data: Any) -> list[dict]:
-    rows = []
-    for item in data if isinstance(data, list) else []:
-        symbol = _value(item.get("symbol"))
-        from_date = _date(item.get("fromDate"))
-        to_date = _date(item.get("toDate"))
-        if not symbol or not from_date or not to_date:
-            continue
-        rows.append({
-            "symbol": symbol,
-            "from_date": from_date,
-            "to_date": to_date,
-            "period": _value(item.get("period")),
-            "audited": _value(item.get("audited")),
-            "cumulative": _value(item.get("cumulative")),
-            "consolidated": _value(item.get("consolidated")),
-            "xbrl_link": _value(item.get("xbrl")) or _value(item.get("resultDetailedDataLink")),
-        })
-    return rows
-
-
 def parse_fii_dii(data: Any) -> list[dict]:
     rows = []
     for item in data if isinstance(data, list) else []:
@@ -122,7 +101,7 @@ def parse_deals(csv_bytes: bytes, deal_type: str) -> list[dict]:
         client = item.get("Client Name", "").strip()
         symbol = item.get("Symbol", "").strip()
         date_value = _date(item.get("Date"))
-        transaction = item.get("Buy/Sell", "").strip().upper()
+        transaction = (item.get("Buy/Sell") or item.get("Buy / Sell") or "").strip().upper()
         quantity = item.get("Quantity Traded", "").replace(",", "").strip()
         price = (item.get("Trade Price / Wght. Avg. Price", "") or item.get("Trade Price", "")).replace(",", "").strip()
         if not client or client == "-" or not symbol or not date_value or transaction not in {"BUY", "SELL"}:

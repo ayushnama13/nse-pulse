@@ -32,48 +32,6 @@ def _date(value: Any) -> str | None:
     return None
 
 
-def parse_insider(data: Any, symbol: str) -> dict[str, list[dict]]:
-    insider_rows = []
-    fd_rows = []
-    for item in data.get("data", []) if isinstance(data, dict) else []:
-        person = _text(item.get("acqName"))
-        from_date = _date(item.get("acqfromDt"))
-        transaction = _text(item.get("tdpTransactionType"))
-        if not person or not from_date or not transaction:
-            continue
-        shares = _number(item.get("secAcq"))
-        value = _number(item.get("secVal"))
-        to_date = _date(item.get("acqtoDt"))
-        broadcast = _date(item.get("date"))
-        category = _text(item.get("personCategory"))
-        securities = _text(item.get("secType"))
-        post_holding = _number(item.get("afterAcqSharesNo"))
-        insider_rows.append({
-            "symbol": symbol,
-            "person_name": person,
-            "transaction_type": transaction,
-            "from_date": from_date,
-            "category": category,
-            "securities_type": securities,
-            "no_of_shares": int(shares) if shares is not None else None,
-            "value": value,
-            "to_date": to_date,
-            "broadcast_date": broadcast,
-            "created_at": datetime.now().isoformat(sep=" "),
-        })
-        fd_rows.append({
-            "symbol": symbol,
-            "date": from_date,
-            "insider_name": person,
-            "category": category,
-            "transaction": transaction,
-            "quantity": int(shares) if shares is not None else None,
-            "price": value / shares if value is not None and shares is not None and value > 0 and shares > 0 else None,
-            "post_holding": int(post_holding) if post_holding is not None else None,
-        })
-    return {"insider_trading": insider_rows, "fd_insider_trading": fd_rows}
-
-
 def parse_sast(data: Any) -> list[dict]:
     rows = []
     for item in data.get("data", []) if isinstance(data, dict) else []:

@@ -43,7 +43,7 @@ def _deals(session, d: date) -> list[dict]:
 EXTRA_SCRAPERS: dict[str, tuple[Fetch, Any, Any]] = {
     "announcements": (lambda s, d: announcements.fetch_announcements(s, d, d), M.Announcements, S.AnnouncementsSchema),
     "board_meetings": (lambda s, d: corp_meetings.fetch_board_meetings(s), M.BoardMeetings, S.BoardMeetingsSchema),
-    "financial_results": (lambda s, d: corp_results.fetch_all_financial_results(s), M.FinancialResults, S.FinancialResultsSchema),
+    "financial_results": (lambda s, d: corp_results.fetch_financial_results(s), M.FinancialResults, S.FinancialResultsSchema),
     "insider_trading": (lambda s, d: insider_trading.fetch_insider_trading(s), M.InsiderTrading, S.InsiderTradingSchema),
     "shareholding": (lambda s, d: shareholding.fetch_shareholding_bulk(s, get_fno_symbols()), M.Shareholding, S.ShareholdingSchema),
     "delivery": (delivery.fetch_delivery, None, None),  # merged into bhavcopy_eod by orchestrator
