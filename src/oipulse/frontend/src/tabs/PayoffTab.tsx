@@ -143,9 +143,9 @@ export function PayoffTab() {
 
       <Card size="small">
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px,1fr))', gap: 12, marginBottom: 8 }}>
-          <Statistic title="Max Profit" value={stats.maxProfitUnbounded ? 'Unbounded' : `₹${fmt(stats.maxProfit)}`} valueStyle={{ color: palette.bull, fontFamily: 'IBM Plex Mono' }} />
-          <Statistic title="Max Loss" value={stats.maxLossUnbounded ? 'Unbounded' : `₹${fmt(stats.maxLoss)}`} valueStyle={{ color: palette.bear, fontFamily: 'IBM Plex Mono' }} />
-          <Statistic title="Break-even(s)" value={stats.breakevens.length ? stats.breakevens.map((b) => b.toFixed(0)).join(' · ') : '—'} valueStyle={{ fontFamily: 'IBM Plex Mono', fontSize: 16 }} />
+          <Statistic title="Max Profit" value={stats.maxProfitUnbounded ? 'Unbounded' : `₹${fmt(stats.maxProfit)}`} valueStyle={{ color: palette.bull, fontFamily: 'Inter' }} />
+          <Statistic title="Max Loss" value={stats.maxLossUnbounded ? 'Unbounded' : `₹${fmt(stats.maxLoss)}`} valueStyle={{ color: palette.bear, fontFamily: 'Inter' }} />
+          <Statistic title="Break-even(s)" value={stats.breakevens.length ? stats.breakevens.map((b) => b.toFixed(0)).join(' · ') : '—'} valueStyle={{ fontFamily: 'Inter', fontSize: 16 }} />
         </div>
         <EChart option={option} height={340} />
         <div className="muted" style={{ fontSize: 11, textAlign: 'center' }}>±8% of spot · lot size {lot} · pure client-side, premium locks when a leg is set (editable); Unbounded = curve still rising/falling at ±8% edge</div>

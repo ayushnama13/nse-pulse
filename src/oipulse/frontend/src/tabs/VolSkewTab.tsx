@@ -66,7 +66,7 @@ function StraddleCard() {
           name: 'ATM Straddle',
           type: 'line',
           showSymbol: false,
-          areaStyle: { color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(34,211,238,0.26)' }, { offset: 1, color: 'rgba(34,211,238,0)' }] } },
+          areaStyle: { color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(140, 112, 220,0.26)' }, { offset: 1, color: 'rgba(140, 112, 220,0)' }] } },
           data: s.map((p) => p.straddle),
           itemStyle: { color: palette.gold },
           lineStyle: { color: palette.gold },

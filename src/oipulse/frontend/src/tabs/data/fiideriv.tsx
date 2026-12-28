@@ -33,7 +33,7 @@ export function FiiDerivTab() {
                       title="Total Net FII Derivatives (₹ Cr)"
                       value={totalNet}
                       precision={2}
-                      valueStyle={{ color: totalNet >= 0 ? 'var(--bull, #26a69a)' : 'var(--bear, #ef5350)' }}
+                      valueStyle={{ color: totalNet >= 0 ? 'var(--bull, #26a69a)' : 'var(--bear, #ea6a47)' }}
                     />
                   </Col>
                 </ARow>
@@ -92,7 +92,7 @@ export function FiiDerivTab() {
               grid: { left: 56, right: 24, top: 20, bottom: 40 },
               xAxis: { type: 'category', data: dates },
               yAxis: { scale: true },
-              series: [{ type: 'line', data: closes, showSymbol: false, itemStyle: { color: '#f59e0b' } }],
+              series: [{ type: 'line', data: closes, showSymbol: false, itemStyle: { color: '#f0a30a' } }],
             }
             return <EChart option={option as any} height={260} />
           }}

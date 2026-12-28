@@ -46,86 +46,118 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #ffffff;
+  --foreground: #1f1535;
+  --card: #ffffff;
+  --card-foreground: #1f1535;
+  --popover: #ffffff;
+  --popover-foreground: #1f1535;
+  --primary: #4a2a86;
+  --primary-foreground: #ffffff;
+  --secondary: #cdc6ea;
+  --secondary-foreground: #1f1535;
+  --muted: #f1eff9;
+  --muted-foreground: #5b5172;
+  --accent: #f1eff9;
+  --accent-foreground: #1f1535;
+  --destructive: #bd3413;
+  --border: #d9d4e8;
+  --input: #a79dcb;
+  --ring: #4a2a86;
+  --chart-1: #4a2a86;
+  --chart-2: #a79dcb;
+  --chart-3: #f0a30a;
+  --chart-4: #0a7350;
+  --chart-5: #bd3413;
+  --sidebar: #f1eff9;
+  --sidebar-foreground: #1f1535;
+  --sidebar-primary: #4a2a86;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #cdc6ea;
+  --sidebar-accent-foreground: #1f1535;
+  --sidebar-border: #d9d4e8;
+  --sidebar-ring: #4a2a86;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #140e24;
+  --foreground: #f3f0fc;
+  --card: #1b132f;
+  --card-foreground: #f3f0fc;
+  --popover: #211838;
+  --popover-foreground: #f3f0fc;
+  --primary: #c0b0f7;
+  --primary-foreground: #1b1033;
+  --secondary: #30235a;
+  --secondary-foreground: #f3f0fc;
+  --muted: #211838;
+  --muted-foreground: #b3a9cf;
+  --accent: #2a1f49;
+  --accent-foreground: #f3f0fc;
+  --destructive: #ff8f70;
+  --border: #3b2f5c;
+  --input: #57487f;
+  --ring: #c0b0f7;
+  --chart-1: #c0b0f7;
+  --chart-2: #8475b8;
+  --chart-3: #f5b433;
+  --chart-4: #55d3a0;
+  --chart-5: #ff8f70;
+  --sidebar: #211838;
+  --sidebar-foreground: #f3f0fc;
+  --sidebar-primary: #c0b0f7;
+  --sidebar-primary-foreground: #1b1033;
+  --sidebar-accent: #30235a;
+  --sidebar-accent-foreground: #f3f0fc;
+  --sidebar-border: #3b2f5c;
+  --sidebar-ring: #c0b0f7;
 }
 
 /* Trading colours (profit / loss / buy / sell), as in openalgo */
 :root {
-  --profit: oklch(0.627 0.194 149);
-  --loss: oklch(0.637 0.237 25);
+  --profit: #0a7350;
+  --loss: #bd3413;
 }
 .dark {
-  --profit: oklch(0.792 0.209 152);
-  --loss: oklch(0.704 0.191 22);
+  --profit: #55d3a0;
+  --loss: #ff8f70;
 }
 
 @theme inline {
   --color-profit: var(--profit);
   --color-loss: var(--loss);
+}
+
+/* "Hundred": the NSE Pulse theme, coloured after the lavender Rs 100 note.
+   Violet carries the data, lavender (--field) sits behind the main picture,
+   mauve (--rest) is for comparisons, marigold (--warn) only ever means "check this". */
+:root {
+  --field: #cdc6ea;
+  --rest: #a79dcb;
+  --third: #cdc6ea;
+  --warn: #f0a30a;
+  --warn-tint: #fdefcf;
+  --warn-ink: #6d4500;
+}
+.dark {
+  --field: #30235a;
+  --rest: #8475b8;
+  --third: #4b3b80;
+  --warn: #f5b433;
+  --warn-tint: #40300f;
+  --warn-ink: #fbd78c;
+}
+
+@theme inline {
+  --color-field: var(--field);
+  --color-rest: var(--rest);
+  --color-third: var(--third);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-warn-ink: var(--warn-ink);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Anek Latin', 'Inter', ui-sans-serif, sans-serif;
 }
 
 @layer base {
@@ -134,5 +166,13 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: 'Anek Latin', 'Inter', ui-sans-serif, sans-serif;
+    font-stretch: 88%;
+    font-weight: 700;
+    line-height: 1.1;
   }
 }

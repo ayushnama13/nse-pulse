@@ -39,7 +39,7 @@ export function FlowMini() {
           type: 'line',
           showSymbol: false,
           data: today.map((p) => p.spot),
-          areaStyle: { color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(34,211,238,0.26)' }, { offset: 1, color: 'rgba(34,211,238,0)' }] } },
+          areaStyle: { color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(140, 112, 220,0.26)' }, { offset: 1, color: 'rgba(140, 112, 220,0)' }] } },
           itemStyle: { color: palette.gold },
           lineStyle: { color: palette.gold, width: 2 },
         },

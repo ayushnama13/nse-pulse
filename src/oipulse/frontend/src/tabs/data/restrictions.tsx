@@ -26,7 +26,7 @@ export function RestrictionsTab() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <Section title="Bans & Bands Summary">
                     <ARow gutter={16}>
-                      <Col><Statistic title="F&O Ban Count Today" value={banToday.length} valueStyle={{ color: 'var(--bear, #ef5350)' }} /></Col>
+                      <Col><Statistic title="F&O Ban Count Today" value={banToday.length} valueStyle={{ color: 'var(--bear, #ea6a47)' }} /></Col>
                       <Col><Statistic title="Price Band Changes (30d)" value={bandChanges.length} /></Col>
                     </ARow>
                   </Section>
@@ -44,7 +44,7 @@ export function RestrictionsTab() {
                               grid: { left: 40, right: 24, top: 20, bottom: 40 },
                               xAxis: { type: 'category', data: banHist.map((h: any) => String(h.date).slice(0, 10)).reverse() },
                               yAxis: { type: 'value' },
-                              series: [{ type: 'bar', data: banHist.map((h: any) => h.count).reverse(), itemStyle: { color: '#ef5350' } }],
+                              series: [{ type: 'bar', data: banHist.map((h: any) => h.count).reverse(), itemStyle: { color: '#ea6a47' } }],
                             }}
                             height={240}
                           />

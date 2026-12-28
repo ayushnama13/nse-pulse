@@ -189,7 +189,7 @@ export function FSqlTab() {
             ? (samples.data.samples as any[]).map((s, i) => { const q = typeof s === 'string' ? s : s.sql; const t = typeof s === 'string' ? `sample ${i + 1}` : (s.title ?? s.name ?? `sample ${i + 1}`); return <Tag key={i} style={{ cursor: 'pointer' }} onClick={() => setSql(q)}>{t}</Tag> })
             : null}
         </Space>
-        {res?.error && <div style={{ color: 'var(--bear, #ef5350)', marginTop: 8 }}>{res.error}</div>}
+        {res?.error && <div style={{ color: 'var(--bear, #ea6a47)', marginTop: 8 }}>{res.error}</div>}
       </Section>
       {res?.rows && <DataTable rows={res.rows} columns={res.columns} pageSize={50} />}
     </>

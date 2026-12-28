@@ -51,7 +51,7 @@ function buildChrome(c: ChromeColors) {
         height: 16,
         bottom: 4,
         borderColor: c.axis,
-        fillerColor: 'rgba(34,211,238,0.10)',
+        fillerColor: 'rgba(140, 112, 220,0.10)',
         handleStyle: { color: palette.gold },
         textStyle: { color: c.nameText, fontSize: 9 },
       },
@@ -77,7 +77,7 @@ const DARK = buildChrome({
   axis: palette.line,
   label: palette.fg3,
   split: palette.line,
-  tooltipBg: 'rgba(13, 17, 25, 0.94)',
+  tooltipBg: 'rgba(33, 24, 56, 0.97)',
   tooltipFg: palette.fg,
   pointer: palette.fg4,
   nameText: palette.fg4,
@@ -86,15 +86,15 @@ const DARK = buildChrome({
 })
 
 const LIGHT = buildChrome({
-  axis: '#dde2ec',
-  label: '#5d6880',
-  split: '#dde2ec',
+  axis: '#d9d4e8',
+  label: '#5b5172',
+  split: '#d9d4e8',
   tooltipBg: 'rgba(255, 255, 255, 0.97)',
-  tooltipFg: '#101622',
-  pointer: '#8d97ac',
-  nameText: '#8d97ac',
+  tooltipFg: '#1f1535',
+  pointer: '#6f6588',
+  nameText: '#6f6588',
   heatmapBorder: '#ffffff',
-  track: '#e7ebf3',
+  track: '#e6e2f3',
 })
 
 export type ChartChrome = typeof DARK

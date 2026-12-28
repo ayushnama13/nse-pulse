@@ -22,7 +22,7 @@ export function MarketTab() {
             <Section title={`Market breadth — ${d.date}`}>
               <ARow gutter={16}>
                 <Col><Statistic title="Advances" value={d.breadth.advances} valueStyle={{ color: 'var(--bull, #26a69a)' }} /></Col>
-                <Col><Statistic title="Declines" value={d.breadth.declines} valueStyle={{ color: 'var(--bear, #ef5350)' }} /></Col>
+                <Col><Statistic title="Declines" value={d.breadth.declines} valueStyle={{ color: 'var(--bear, #ea6a47)' }} /></Col>
                 <Col><Statistic title="Unchanged" value={d.breadth.unchanged} /></Col>
                 <Col><Statistic title="Total" value={d.breadth.total} /></Col>
               </ARow>
@@ -220,7 +220,7 @@ export function ScreenerTab() {
           <Input placeholder="Save as…" value={name} onChange={(e) => setName(e.target.value)} style={{ width: 180 }} />
           <Button disabled={!name} onClick={() => save.mutate(undefined, { onSuccess: () => message.success('Saved'), onError: (e) => message.error(String(e)) })}>Save</Button>
         </Space>
-        {run.error && <div style={{ color: 'var(--bear, #ef5350)', marginTop: 8 }}>{String((run.error as Error).message)}</div>}
+        {run.error && <div style={{ color: 'var(--bear, #ea6a47)', marginTop: 8 }}>{String((run.error as Error).message)}</div>}
       </Section>
       {res && <Section title={`${res.count} matches`}><DataTable rows={res.rows} link={{ symbol: tick }} /></Section>}
       <Section title="Saved screens">

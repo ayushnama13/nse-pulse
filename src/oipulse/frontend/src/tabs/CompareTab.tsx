@@ -55,7 +55,7 @@ export function CompareTab() {
   }, [data])
 
   const cellStyle = (key: keyof typeof ranks, strike: number): CSSProperties | undefined =>
-    ranks[key].has(strike) ? { background: 'rgba(34,211,238,0.12)', fontWeight: 600 } : undefined
+    ranks[key].has(strike) ? { background: 'rgba(140, 112, 220,0.12)', fontWeight: 600 } : undefined
 
   const oiCol = (title: string, key: keyof typeof ranks) => ({
     title,
@@ -112,12 +112,12 @@ export function CompareTab() {
         <>
           <Card size="small">
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px,1fr))', gap: 12 }}>
-              <Statistic title="Spot Move" value={fmtSigned(data.spotMove)} valueStyle={{ color: data.spotMove >= 0 ? palette.bull : palette.bear, fontFamily: 'IBM Plex Mono' }} />
-              <Statistic title="PCR Shift" value={fmt2(data.pcrShift)} valueStyle={{ fontFamily: 'IBM Plex Mono' }} />
-              <Statistic title="Max Pain Shift" value={fmtSigned(data.maxPainShift)} valueStyle={{ fontFamily: 'IBM Plex Mono' }} />
-              <Statistic title="Total CE ΔOI" value={fmtSigned(totals.ce)} valueStyle={{ color: palette.ce, fontFamily: 'IBM Plex Mono' }} />
-              <Statistic title="Total PE ΔOI" value={fmtSigned(totals.pe)} valueStyle={{ color: palette.pe, fontFamily: 'IBM Plex Mono' }} />
-              <Statistic title={totals.net > 0 ? 'PE > CE (lean bullish)' : totals.net < 0 ? 'CE > PE (lean bearish)' : 'flat'} value={fmtSigned(totals.net)} valueStyle={{ color: totals.net >= 0 ? palette.bull : palette.bear, fontFamily: 'IBM Plex Mono' }} />
+              <Statistic title="Spot Move" value={fmtSigned(data.spotMove)} valueStyle={{ color: data.spotMove >= 0 ? palette.bull : palette.bear, fontFamily: 'Inter' }} />
+              <Statistic title="PCR Shift" value={fmt2(data.pcrShift)} valueStyle={{ fontFamily: 'Inter' }} />
+              <Statistic title="Max Pain Shift" value={fmtSigned(data.maxPainShift)} valueStyle={{ fontFamily: 'Inter' }} />
+              <Statistic title="Total CE ΔOI" value={fmtSigned(totals.ce)} valueStyle={{ color: palette.ce, fontFamily: 'Inter' }} />
+              <Statistic title="Total PE ΔOI" value={fmtSigned(totals.pe)} valueStyle={{ color: palette.pe, fontFamily: 'Inter' }} />
+              <Statistic title={totals.net > 0 ? 'PE > CE (lean bullish)' : totals.net < 0 ? 'CE > PE (lean bearish)' : 'flat'} value={fmtSigned(totals.net)} valueStyle={{ color: totals.net >= 0 ? palette.bull : palette.bear, fontFamily: 'Inter' }} />
             </div>
             <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{data.a.time} → {data.b.time}</div>
           </Card>

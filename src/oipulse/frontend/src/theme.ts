@@ -2,36 +2,36 @@ import type { ThemeConfig } from 'antd'
 import { theme as antdTheme } from 'antd'
 
 /**
- * Design tokens, aligned with the neutral shadcn palette in index.css.
- * `palette` is the dark-mode set as plain hex because ECharts and
- * lightweight-charts can't read CSS variables; `gold` is the interactive
+ * Design tokens for the "Hundred" theme in index.css.
+ * `palette` is plain hex because ECharts and lightweight-charts can't read
+ * CSS variables; its series colours are mid-tones that read on both grounds; `gold` is the interactive
  * accent (kept under that name so chart code needn't change).
  */
 export const palette = {
-  bg: '#0a0a0a',
-  bg1: '#111111',
-  bg2: '#171717',
-  bg3: '#262626',
-  line: '#262626',
-  line2: '#404040',
-  fg: '#fafafa',
-  fg2: '#d4d4d4',
-  fg3: '#a3a3a3',
-  fg4: '#737373',
-  gold: '#60a5fa',
-  goldSoft: '#93c5fd',
-  goldDeep: '#3b82f6',
-  bull: '#4ade80',
-  bear: '#f87171',
-  ce: '#60a5fa',
-  pe: '#fb923c',
-  violet: '#a78bfa',
-  amber: '#fbbf24',
-  info: '#2dd4bf',
+  bg: '#140e24',
+  bg1: '#1b132f',
+  bg2: '#1b132f',
+  bg3: '#2a1f49',
+  line: '#3b2f5c',
+  line2: '#57487f',
+  fg: '#f3f0fc',
+  fg2: '#d8d0ec',
+  fg3: '#b3a9cf',
+  fg4: '#978bb8',
+  gold: '#8465cc',
+  goldSoft: '#a08ee6',
+  goldDeep: '#7a5cc0',
+  bull: '#1f9468',
+  bear: '#d9532f',
+  ce: '#8465cc',
+  pe: '#cc6a1a',
+  violet: '#7f6fb8',
+  amber: '#b87a00',
+  info: '#1f8ba3',
 } as const
 
-const fontStack = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-export const monoFont = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
+const fontStack = "'Inter', ui-sans-serif, system-ui, sans-serif"
+export const monoFont = "'Inter', ui-sans-serif, sans-serif"
 
 const shared = {
   borderRadius: 8,
@@ -47,27 +47,27 @@ export const darkTheme: ThemeConfig = {
   algorithm: antdTheme.darkAlgorithm,
   token: {
     ...shared,
-    colorPrimary: '#fafafa',
-    colorInfo: palette.gold,
-    colorSuccess: palette.bull,
-    colorError: palette.bear,
+    colorPrimary: '#c0b0f7',
+    colorInfo: '#c0b0f7',
+    colorSuccess: '#55d3a0',
+    colorError: '#ff8f70',
     colorWarning: palette.amber,
     colorBgBase: palette.bg,
     colorTextBase: palette.fg,
     colorBgContainer: palette.bg2,
     colorBgElevated: palette.bg2,
     colorBgLayout: palette.bg,
-    colorBorder: 'rgba(255,255,255,0.12)',
-    colorBorderSecondary: 'rgba(255,255,255,0.08)',
+    colorBorder: '#57487f',
+    colorBorderSecondary: '#3b2f5c',
     colorTextSecondary: palette.fg2,
     colorTextTertiary: palette.fg3,
     colorTextQuaternary: palette.fg4,
     boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
   },
   components: {
-    Button: { primaryColor: '#171717', defaultShadow: 'none', primaryShadow: 'none', fontWeight: 500 },
+    Button: { primaryColor: '#1b1033', defaultShadow: 'none', primaryShadow: 'none', fontWeight: 500 },
     Card: { headerBg: 'transparent' },
-    Table: { headerBg: palette.bg3, colorBgContainer: 'transparent', rowHoverBg: 'rgba(255,255,255,0.04)', cellFontSizeSM: 12 },
+    Table: { headerBg: palette.bg3, colorBgContainer: 'transparent', rowHoverBg: 'rgba(192,176,247,0.07)', cellFontSizeSM: 12 },
     Tabs: { itemSelectedColor: palette.fg, inkBarColor: palette.fg, itemHoverColor: palette.fg },
     Segmented: { itemSelectedBg: palette.bg3, trackBg: palette.bg1 },
     Statistic: { contentFontSize: 22, titleFontSize: 12 },
@@ -78,25 +78,25 @@ export const lightTheme: ThemeConfig = {
   algorithm: antdTheme.defaultAlgorithm,
   token: {
     ...shared,
-    colorPrimary: '#171717',
-    colorInfo: '#2563eb',
-    colorSuccess: '#16a34a',
-    colorError: '#dc2626',
-    colorWarning: '#d97706',
+    colorPrimary: '#4a2a86',
+    colorInfo: '#4a2a86',
+    colorSuccess: '#0a7350',
+    colorError: '#bd3413',
+    colorWarning: '#a86a00',
     colorBgBase: '#ffffff',
-    colorTextBase: '#0a0a0a',
+    colorTextBase: '#1f1535',
     colorBgContainer: '#ffffff',
     colorBgElevated: '#ffffff',
     colorBgLayout: '#ffffff',
-    colorBorder: '#e5e5e5',
-    colorBorderSecondary: '#efefef',
+    colorBorder: '#a79dcb',
+    colorBorderSecondary: '#d9d4e8',
     boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
   },
   components: {
     Button: { defaultShadow: 'none', primaryShadow: 'none', fontWeight: 500 },
     Card: { headerBg: 'transparent' },
-    Table: { headerBg: '#f5f5f5', colorBgContainer: 'transparent', cellFontSizeSM: 12 },
-    Tabs: { itemSelectedColor: '#0a0a0a', inkBarColor: '#0a0a0a' },
+    Table: { headerBg: '#f1eff9', colorBgContainer: 'transparent', cellFontSizeSM: 12 },
+    Tabs: { itemSelectedColor: '#1f1535', inkBarColor: '#1f1535' },
     Statistic: { contentFontSize: 22, titleFontSize: 12 },
   },
 }

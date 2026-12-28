@@ -38,7 +38,7 @@ const toUTC = (ts: string) => (Math.floor(new Date(ts).getTime() / 1000) + IST_O
 // Chart chrome per theme (series hues stay constant; only text/grid flip).
 const LWC_CHROME = {
   dark: { text: palette.fg3, grid: palette.line, border: palette.line },
-  light: { text: '#5c6478', grid: '#e1e5ed', border: '#e1e5ed' },
+  light: { text: '#5b5172', grid: '#d9d4e8', border: '#d9d4e8' },
 }
 
 export function PulseTab() {
@@ -79,7 +79,7 @@ export function PulseTab() {
     if (!elRef.current) return
     const ch = LWC_CHROME[theme]
     const chart = createChart(elRef.current, {
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: ch.text, fontFamily: "'IBM Plex Mono', monospace" },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: ch.text, fontFamily: "'Inter', sans-serif" },
       grid: { vertLines: { color: ch.grid }, horzLines: { color: ch.grid } },
       rightPriceScale: { borderColor: ch.border },
       leftPriceScale: { borderColor: ch.border, visible: true },
@@ -91,8 +91,8 @@ export function PulseTab() {
     spotRef.current = chart.addAreaSeries({
       priceScaleId: 'left',
       lineColor: palette.gold,
-      topColor: 'rgba(34,211,238,0.18)',
-      bottomColor: 'rgba(34,211,238,0.01)',
+      topColor: 'rgba(140, 112, 220,0.18)',
+      bottomColor: 'rgba(140, 112, 220,0.01)',
       lineWidth: 2,
       priceLineVisible: false,
     })

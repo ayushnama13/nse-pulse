@@ -74,11 +74,20 @@ function push(arr: HistPoint[], p: HistPoint): HistPoint[] {
   return next.length > HISTORY_CAP ? next.slice(next.length - HISTORY_CAP) : next
 }
 
+const THEME_KEY = 'nsepulse:theme'
+function loadTheme(): 'dark' | 'light' {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
+
 export const useShell = create<ShellState>((set) => ({
   symbol: 'NIFTY',
   expiry: undefined,
   tab: 'dashboard',
-  theme: 'dark',
+  theme: loadTheme(),
   density: 'comfortable',
   snap: null,
   wpcr: 0,
@@ -98,7 +107,16 @@ export const useShell = create<ShellState>((set) => ({
     set({ symbol, expiry: undefined, snap: null, regime: null, events: [], spotHist: [], pcrHist: [], volPcrHist: [], wpcrHist: [] }),
   setExpiry: (expiry) => set({ expiry }),
   setTab: (tab) => set({ tab }),
-  toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
+  toggleTheme: () =>
+    set((s) => {
+      const theme = s.theme === 'dark' ? 'light' : 'dark'
+      try {
+        localStorage.setItem(THEME_KEY, theme)
+      } catch {
+        /* unavailable: the choice lasts until reload */
+      }
+      return { theme }
+    }),
   toggleDensity: () => set((s) => ({ density: s.density === 'comfortable' ? 'compact' : 'comfortable' })),
   setLive: (live) => set({ live }),
   togglePin: (strike) =>

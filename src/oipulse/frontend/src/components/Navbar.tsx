@@ -41,10 +41,10 @@ export function Navbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-12 max-w-[1680px] items-center gap-3 px-4">
+      <div className="mx-auto flex h-14 max-w-[1680px] items-center gap-3 px-4">
         <button className="mr-2 flex items-center gap-2 font-semibold tracking-tight text-foreground hover:opacity-80 transition-opacity" onClick={() => setTab('dashboard')}>
-          <BarChart3 className="size-4 text-primary" />
-          <span className="hidden sm:inline text-sm font-bold">NSE Pulse</span>
+          <BarChart3 className="size-5 text-primary" />
+          <span className="hidden sm:inline font-display text-xl font-bold [font-stretch:88%]">NSE Pulse</span>
         </button>
 
         <nav className="hidden flex-1 items-center gap-1 md:flex">
@@ -56,7 +56,7 @@ export function Navbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
                   key={m.key}
                   variant={active ? 'secondary' : 'ghost'}
                   size="sm"
-                  className={cn('h-8 px-3 text-xs font-medium', !active && 'text-muted-foreground hover:text-foreground')}
+                  className={cn('h-9 px-3 text-sm font-medium', !active && 'text-muted-foreground hover:text-foreground')}
                   onClick={() => setTab(m.link!)}
                 >
                   {m.label}
@@ -69,7 +69,7 @@ export function Navbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
                   <Button
                     variant={active ? 'secondary' : 'ghost'}
                     size="sm"
-                    className={cn('h-8 gap-1 px-3 text-xs font-medium', !active && 'text-muted-foreground hover:text-foreground')}
+                    className={cn('h-9 gap-1 px-3 text-sm font-medium', !active && 'text-muted-foreground hover:text-foreground')}
                   >
                     {m.label}
                     <ChevronDown className="size-3 opacity-60" />
@@ -83,13 +83,13 @@ export function Navbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
                       className="flex flex-col items-start gap-0.5 py-2 cursor-pointer"
                     >
                       <span className="font-medium text-foreground">{it.label}</span>
-                      <span className="text-[11px] text-muted-foreground leading-tight">{it.description}</span>
+                      <span className="text-[13px] text-muted-foreground leading-tight">{it.description}</span>
                     </DropdownMenuItem>
                   ))}
                   {m.groups && m.groups.map((g, idx) => (
                     <div key={g.title || idx}>
                       {idx > 0 && <DropdownMenuSeparator className="my-1" />}
-                      {g.title && <DropdownMenuLabel className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{g.title}</DropdownMenuLabel>}
+                      {g.title && <DropdownMenuLabel className="px-2 py-1 text-[13px] text-muted-foreground">{g.title}</DropdownMenuLabel>}
                       {g.items.map((it) => (
                         <DropdownMenuItem
                           key={it.key}
@@ -97,7 +97,7 @@ export function Navbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
                           className="flex flex-col items-start gap-0.5 py-2 cursor-pointer"
                         >
                           <span className="font-medium text-foreground">{it.label}</span>
-                          <span className="text-[11px] text-muted-foreground leading-tight">{it.description}</span>
+                          <span className="text-[13px] text-muted-foreground leading-tight">{it.description}</span>
                         </DropdownMenuItem>
                       ))}
                     </div>
@@ -129,7 +129,7 @@ export function Navbar({ onSearch, onHelp }: { onSearch: () => void; onHelp: () 
               <Button variant="ghost" size="icon" className="size-8" title="Profile & System"><UserRound className="size-4" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="text-xs font-mono uppercase tracking-wider text-muted-foreground">System</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-[13px] text-muted-foreground">System</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => setTab('dq')} className="cursor-pointer"><Database className="size-4 mr-2 text-muted-foreground" /> {TAB_LABELS.dq}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setTab('fhealth')} className="cursor-pointer"><ShieldCheck className="size-4 mr-2 text-muted-foreground" /> {TAB_LABELS.fhealth}</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -212,7 +212,7 @@ export function MobileBottomNav() {
           <div className="flex flex-col gap-3">
             {activeMenu.groups.map((g, idx) => (
               <div key={idx} className="flex flex-col gap-1">
-                {g.title && <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground px-1">{g.title}</div>}
+                {g.title && <div className="text-[13px] text-muted-foreground px-1">{g.title}</div>}
                 {g.items.map((it) => (
                   <button
                     key={it.key}

@@ -74,8 +74,8 @@ export function DeliveryTab() {
                     ],
                     dataZoom: [{ type: 'inside' }, { type: 'slider' }],
                     series: [
-                      { name: 'Volume', type: 'bar', yAxisIndex: 0, data: volumes, itemStyle: { color: 'rgba(34, 211, 238, 0.5)' } },
-                      { name: 'Delivery %', type: 'line', yAxisIndex: 1, data: deliveryPcts, itemStyle: { color: '#a78bfa' }, showSymbol: false },
+                      { name: 'Volume', type: 'bar', yAxisIndex: 0, data: volumes, itemStyle: { color: 'rgba(140, 112, 220, 0.5)' } },
+                      { name: 'Delivery %', type: 'line', yAxisIndex: 1, data: deliveryPcts, itemStyle: { color: '#8475b8' }, showSymbol: false },
                     ],
                   }
                   return (

@@ -10,7 +10,7 @@ import { nearestATM } from '@/lib/analytics'
 import { fmtSigned } from '@/lib/format'
 import { palette } from '@/theme'
 
-const STRIKE_PALETTE = ['#22d3ee', '#5b9bff', '#3ecf8e', '#a78bfa', '#fbbf24', '#2dd4bf', '#ff7e67', '#a78bfa']
+const STRIKE_PALETTE = ['#a08ee6', '#7a5cc0', '#2fae7d', '#8475b8', '#f0a30a', '#35a9c0', '#ea6a47', '#8475b8']
 
 const WINDOWS = [
   { label: '5m', value: 5 },

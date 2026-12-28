@@ -98,7 +98,7 @@ function PCRGaugeCard() {
           splitLine: { distance: 2, length: 8, lineStyle: { color: C.lineColor } },
           pointer: { itemStyle: { color: palette.gold } },
           anchor: { show: false },
-          detail: { valueAnimation: true, fontSize: 22, fontFamily: 'IBM Plex Mono', color: C.fgColor, offsetCenter: [0, '32%'], formatter: (v: number) => v.toFixed(2) },
+          detail: { valueAnimation: true, fontSize: 22, fontFamily: 'Inter', color: C.fgColor, offsetCenter: [0, '32%'], formatter: (v: number) => v.toFixed(2) },
           data: [{ value: pcr }],
         },
       ],
@@ -123,7 +123,7 @@ function SpotTrendCard() {
       tooltip: C.tooltipBase,
       xAxis: { ...C.categoryAxis(s.map((p) => p.time)), boundaryGap: false },
       yAxis: C.valueAxis('Spot', { scale: true }),
-      series: [{ type: 'line', showSymbol: false, data: s.map((p) => p.spot), areaStyle: { color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(34,211,238,0.26)' }, { offset: 1, color: 'rgba(34,211,238,0)' }] } }, itemStyle: { color: palette.gold }, lineStyle: { color: palette.gold } }],
+      series: [{ type: 'line', showSymbol: false, data: s.map((p) => p.spot), areaStyle: { color: { type: 'linear' as const, x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(140, 112, 220,0.26)' }, { offset: 1, color: 'rgba(140, 112, 220,0)' }] } }, itemStyle: { color: palette.gold }, lineStyle: { color: palette.gold } }],
     }
   }, [data, C])
   return (
@@ -137,7 +137,7 @@ function BuildupOverTimeCard() {
   const C = useChartChrome()
   const symbol = useShell((s) => s.symbol)
   const { data } = useOIHistory(symbol, { top: 6 })
-  const palette6 = ['#22d3ee', '#5b9bff', '#3ecf8e', '#a78bfa', '#fbbf24', '#ff7e67']
+  const palette6 = ['#a08ee6', '#7a5cc0', '#2fae7d', '#8475b8', '#f0a30a', '#ea6a47']
   const option = useMemo<EChartsOption>(() => {
     const series = data?.series ?? []
     const strikes = data?.strikes ?? []

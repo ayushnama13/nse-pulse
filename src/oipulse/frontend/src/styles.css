@@ -1,40 +1,39 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Shell stylesheet. Tokens follow openalgo's neutral shadcn palette
-   (index.css); the legacy --bg/--fg/--gold names below are kept so existing
+   Shell stylesheet. Tokens follow the "Hundred" theme (index.css); the legacy --bg/--fg/--gold names below are kept so existing
    pages and chart code reskin without edits. Light = :root, dark = .dark.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
   --bg: #ffffff;
-  --bg-1: #fafafa;
+  --bg-1: #f8f7fc;
   --bg-2: #ffffff;
-  --bg-3: #f5f5f5;
-  --line: #e5e5e5;
-  --line-2: #d4d4d4;
-  --fg: #0a0a0a;
-  --fg-2: #404040;
-  --fg-3: #737373;
-  --fg-4: #a3a3a3;
-  --gold: #2563eb;
-  --gold-soft: #60a5fa;
-  --gold-deep: #1d4ed8;
-  --gold-tint: rgba(37, 99, 235, 0.08);
-  --bull: #16a34a;
-  --bull-tint: rgba(22, 163, 74, 0.1);
-  --bear: #dc2626;
-  --bear-tint: rgba(220, 38, 38, 0.08);
-  --ce: #2563eb;
-  --ce-tint: rgba(37, 99, 235, 0.1);
-  --pe: #ea580c;
-  --pe-tint: rgba(234, 88, 12, 0.1);
-  --violet: #7c3aed;
-  --amber: #d97706;
-  --info: #0d9488;
+  --bg-3: #f1eff9;
+  --line: #d9d4e8;
+  --line-2: #a79dcb;
+  --fg: #1f1535;
+  --fg-2: #3a2f55;
+  --fg-3: #5b5172;
+  --fg-4: #6f6588;
+  --gold: #4a2a86;
+  --gold-soft: #7a5cc0;
+  --gold-deep: #371d69;
+  --gold-tint: rgba(74, 42, 134, 0.09);
+  --bull: #0a7350;
+  --bull-tint: rgba(10, 115, 80, 0.1);
+  --bear: #bd3413;
+  --bear-tint: rgba(189, 52, 19, 0.09);
+  --ce: #4a2a86;
+  --ce-tint: rgba(74, 42, 134, 0.1);
+  --pe: #c2570c;
+  --pe-tint: rgba(194, 87, 12, 0.1);
+  --violet: #7a5cc0;
+  --amber: #a86a00;
+  --info: #0e7490;
 
   --glass-panel: #ffffff;
   --glass-raised: #ffffff;
   --glass-overlay: #ffffff;
-  --glass-edge: #e5e5e5;
+  --glass-edge: #d9d4e8;
   --glass-catch: 0 0 #0000;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -48,36 +47,36 @@
 }
 
 .dark {
-  --bg: #0a0a0a;
-  --bg-1: #111111;
-  --bg-2: #171717;
-  --bg-3: #262626;
-  --line: #262626;
-  --line-2: #404040;
-  --fg: #fafafa;
-  --fg-2: #d4d4d4;
-  --fg-3: #a3a3a3;
-  --fg-4: #737373;
-  --gold: #60a5fa;
-  --gold-soft: #93c5fd;
-  --gold-deep: #3b82f6;
-  --gold-tint: rgba(96, 165, 250, 0.12);
-  --bull: #4ade80;
-  --bull-tint: rgba(74, 222, 128, 0.12);
-  --bear: #f87171;
-  --bear-tint: rgba(248, 113, 113, 0.12);
-  --ce: #60a5fa;
-  --ce-tint: rgba(96, 165, 250, 0.14);
-  --pe: #fb923c;
-  --pe-tint: rgba(251, 146, 60, 0.14);
-  --violet: #a78bfa;
-  --amber: #fbbf24;
-  --info: #2dd4bf;
+  --bg: #140e24;
+  --bg-1: #1b132f;
+  --bg-2: #1b132f;
+  --bg-3: #2a1f49;
+  --line: #3b2f5c;
+  --line-2: #57487f;
+  --fg: #f3f0fc;
+  --fg-2: #d8d0ec;
+  --fg-3: #b3a9cf;
+  --fg-4: #978bb8;
+  --gold: #c0b0f7;
+  --gold-soft: #d6cbfb;
+  --gold-deep: #9d88e8;
+  --gold-tint: rgba(192, 176, 247, 0.13);
+  --bull: #55d3a0;
+  --bull-tint: rgba(85, 211, 160, 0.13);
+  --bear: #ff8f70;
+  --bear-tint: rgba(255, 143, 112, 0.13);
+  --ce: #c0b0f7;
+  --ce-tint: rgba(192, 176, 247, 0.15);
+  --pe: #ffa861;
+  --pe-tint: rgba(255, 168, 97, 0.14);
+  --violet: #a08ee6;
+  --amber: #f5b433;
+  --info: #5cc8dc;
 
-  --glass-panel: #171717;
-  --glass-raised: #1f1f1f;
-  --glass-overlay: #171717;
-  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-panel: #1b132f;
+  --glass-raised: #211838;
+  --glass-overlay: #211838;
+  --glass-edge: #3b2f5c;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -97,7 +96,7 @@ body,
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -124,7 +123,7 @@ body {
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.45);
+  background: rgba(140, 112, 220, 0.45);
   background-clip: content-box;
 }
 [data-theme='light'] ::-webkit-scrollbar-thumb {
@@ -139,7 +138,7 @@ body {
 /* Numbers are the heroes — always mono, always tabular. */
 .num,
 .mono {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: 'Inter', ui-sans-serif, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -257,7 +256,7 @@ body {
 .side-item.active {
   color: var(--gold);
   background: var(--gold-tint);
-  border-color: rgba(34, 211, 238, 0.22);
+  border-color: rgba(140, 112, 220, 0.22);
   box-shadow: var(--glow-accent);
 }
 .side-item .side-label {
@@ -410,8 +409,8 @@ body {
   --ag-row-border-color: rgba(255, 255, 255, 0.04);
   --ag-foreground-color: var(--fg-2);
   --ag-header-foreground-color: var(--fg-3);
-  --ag-row-hover-color: rgba(34, 211, 238, 0.05);
-  --ag-font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  --ag-row-hover-color: rgba(140, 112, 220, 0.05);
+  --ag-font-family: 'Inter', ui-sans-serif, sans-serif;
   --ag-wrapper-border-radius: 16px;
 }
 [data-theme='light'] .chain-grid {
@@ -426,7 +425,7 @@ body {
   box-shadow: var(--shadow-1);
 }
 .chain-grid .ag-header {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-family: 'Anek Latin', 'Inter', sans-serif;
   font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
@@ -440,7 +439,7 @@ body {
 }
 .chain-grid .ag-row.atm-row {
   background: var(--gold-tint) !important;
-  box-shadow: inset 0 0 18px rgba(34, 211, 238, 0.07);
+  box-shadow: inset 0 0 18px rgba(140, 112, 220, 0.07);
 }
 .chain-grid .ag-row.pinned-row {
   box-shadow: inset 3px 0 0 var(--violet);
@@ -461,7 +460,7 @@ kbd {
   border: 1px solid var(--glass-edge);
   border-radius: 6px;
   padding: 1px 7px;
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: 'Inter', ui-sans-serif, sans-serif;
   font-size: 11px;
   box-shadow: var(--glass-catch);
 }
@@ -629,7 +628,7 @@ kbd {
 }
 @keyframes tick-glow {
   0% {
-    text-shadow: 0 0 14px rgba(34, 211, 238, 0.85);
+    text-shadow: 0 0 14px rgba(140, 112, 220, 0.85);
   }
   100% {
     text-shadow: none;
@@ -651,7 +650,7 @@ kbd {
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.07), transparent);
+  background: linear-gradient(90deg, transparent, rgba(140, 112, 220, 0.07), transparent);
   animation: skel-sweep 1.6s var(--ease) infinite;
 }
 @keyframes skel-sweep {

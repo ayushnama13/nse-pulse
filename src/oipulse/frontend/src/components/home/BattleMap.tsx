@@ -160,7 +160,7 @@ export function BattleMap() {
                 setTab('chain')
               }}
             >
-              <rect className="bmap-bg" x={0} y={r.y - ROW_H / 2} width={W} height={ROW_H} fill={isATM ? 'rgba(34,211,238,0.07)' : 'transparent'} />
+              <rect className="bmap-bg" x={0} y={r.y - ROW_H / 2} width={W} height={ROW_H} fill={isATM ? 'rgba(140, 112, 220,0.07)' : 'transparent'} />
               {/* CE wall bar (left) */}
               <rect x={ceX} y={r.y - 7} width={r.ceLen} height={14} rx={4} fill="url(#bmap-ce)" opacity={hover === r.strike ? 1 : 0.8} />
               {/* PE wall bar (right) */}

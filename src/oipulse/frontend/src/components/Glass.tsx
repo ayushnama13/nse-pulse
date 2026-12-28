@@ -12,8 +12,8 @@ export function Logo({ size = 24 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="oip-lg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#22d3ee" />
-          <stop offset="1" stopColor="#a78bfa" />
+          <stop stopColor="#a08ee6" />
+          <stop offset="1" stopColor="#8475b8" />
         </linearGradient>
       </defs>
       <rect x="1" y="1" width="30" height="30" rx="9.5" stroke="url(#oip-lg)" strokeOpacity="0.5" strokeWidth="1.5" />
@@ -24,7 +24,7 @@ export function Logo({ size = 24 }: { size?: number }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="25.5" cy="17" r="1.6" fill="#22d3ee" />
+      <circle cx="25.5" cy="17" r="1.6" fill="#a08ee6" />
     </svg>
   )
 }
