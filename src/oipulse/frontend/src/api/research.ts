@@ -20,6 +20,24 @@ export const useDataQuality = () => get('r', '/research/data-quality')
 export const useSavedScreens = () => get('r', '/research/screener/saved')
 export const usePortfolio = (name = 'default') => get('r', '/research/portfolio', { name })
 export const useAlerts = () => get('r', '/research/alerts')
+
+export interface Idea {
+  symbol: string; name: string; industry: string; price: number | null; market_cap: number | null
+  score: number; value: number; growth: number; trend: number
+  pe: number | null; sales_growth: number | null; quarter_growth: number | null; roe: number | null; debt: number | null; year_change: number | null
+  yearly_profit: (number | null)[]; first_year: number
+  warnings: { kind: string; text: string }[]
+  owners: { quarters: string[]; promoter: (number | null)[]; fii: (number | null)[]; dii: (number | null)[]; public: (number | null)[] } | null
+  owner_points: number; both_buying: boolean
+  promoter_quarter: number | null; fii_quarter: number | null; dii_quarter: number | null; public_quarter: number | null
+  promoter_year: number | null; fii_year: number | null; dii_year: number | null; public_year: number | null
+  line: { since: string; times: number; points: number[] }
+}
+export interface LongTerm {
+  as_of: string | null; checked: number; passed: number; shown: number; ideas: Idea[]
+  track: { start: string; rule: number; pool: number }[]
+}
+export const useLongTerm = () => get<LongTerm>('r', '/research/long-term')
 export const useWatchlists = () => get('r', '/research/watchlists')
 
 export const useFund = (path: string, params?: P, enabled = true) => get('f', `/fundamentals${path}`, params, enabled)

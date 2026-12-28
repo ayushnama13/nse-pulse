@@ -77,6 +77,7 @@ export const MENUS: Menu[] = [
     key: 'stocks',
     label: 'Stocks',
     items: [
+      { key: 'longterm', label: 'Long-term Ideas', description: 'Companies that pass safety checks, ranked on price, growth and trend' },
       { key: 'ticker', label: 'Ticker', description: 'Single stock deep-dive and technical indicators' },
       { key: 'screener', label: 'Equity Screener', description: 'Filter stocks by fundamental and technical metrics' },
       { key: 'watchlists', label: 'Watchlists', description: 'Custom stock watchlists and price alerts' },
@@ -118,7 +119,7 @@ export const TAB_LABELS: Record<string, string> = {
   dashboard: 'Dashboard', tools: 'Tools',
   home: 'Overview', chain: 'Option Chain', oi: 'OI & Gamma', vol: 'Vol & Skew', trends: 'Trends', analytics: 'Analytics',
   macro: 'Macro', multi: 'Multi-Index', compare: 'Compare', pulse: 'Pulse', calendar: 'Calendar', payoff: 'Payoff',
-  market: 'Market', ticker: 'Ticker', indices: 'Indices', fiidii: 'FII / DII', deals: 'Deals', screener: 'Equity Screener',
+  market: 'Market', longterm: 'Long-term Ideas', ticker: 'Ticker', indices: 'Indices', fiidii: 'FII / DII', deals: 'Deals', screener: 'Equity Screener',
   eodchain: 'EOD Chain', news: 'News',
   delivery: 'Delivery', restrictions: 'Bans & Bands', fiideriv: 'FII Derivatives', insider: 'Insider & SAST', pledge: 'Promoter Pledge',
   fdash: 'Overview', fcompanies: 'Companies', fcompany: 'Company', fsectors: 'Sectors', ftop: 'Top Scored',

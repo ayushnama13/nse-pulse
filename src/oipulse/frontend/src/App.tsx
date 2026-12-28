@@ -33,6 +33,7 @@ const PayoffTab = lazy(() => import('./tabs/PayoffTab').then((m) => ({ default: 
 
 const MarketTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.MarketTab })))
 const TickerTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.TickerTab })))
+const LongTermTab = lazy(() => import('./tabs/research/LongTermTab').then((m) => ({ default: m.LongTermTab })))
 const IndicesTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.IndicesTab })))
 const FiiDiiTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.FiiDiiTab })))
 const DealsTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.DealsTab })))
@@ -94,6 +95,7 @@ function useLiveData() {
 
 const TAB_COMPONENTS: Partial<Record<TabKey, ComponentType>> = {
   dashboard: DashboardTab,
+  longterm: LongTermTab,
   tools: ToolsTab,
   home: HomeTab,
   chain: ChainTab,
