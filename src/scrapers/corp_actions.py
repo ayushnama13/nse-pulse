@@ -12,9 +12,9 @@ from ..utils.config import get_endpoints
 
 
 _TYPE_KEYWORDS = {
-    "DIVIDEND": [r"\bdividend\b"],
-    "SPLIT": [r"\bsplit\b", r"sub[- ]?division"],
-    "BONUS": [r"\bbonus\b"],
+    "DIVIDEND": [r"\bdividend\b", r"(?:\b|int|fin|spl)div\b"],
+    "SPLIT": [r"\bsplit\b", r"sub[- ]?division", r"\bsplt\b", r"\bspl[\s.-]*r[se]"],
+    "BONUS": [r"\bbonus", r"\bbon\b"],
     "RIGHTS": [r"\bright[s]?\b"],
     "BUYBACK": [r"\bbuy[- ]?back\b", r"\bbuyback\b"],
 }
