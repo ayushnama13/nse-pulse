@@ -15,6 +15,11 @@ _STALE_AFTER_DAYS = 180  # ~6 months
 # Weekend days on which NSE held a full or special session (Diwali, Budget, system tests).
 # The holiday API does not list them, so add new ones here when NSE announces them.
 SPECIAL_SESSIONS = frozenset({
+    date(2005, 6, 4), date(2005, 11, 26), date(2006, 4, 29), date(2006, 6, 25),
+    date(2006, 10, 21), date(2009, 10, 17), date(2010, 2, 6), date(2012, 1, 7),
+    date(2012, 3, 3), date(2012, 4, 28), date(2012, 9, 8), date(2013, 5, 11),
+    date(2013, 11, 3), date(2014, 3, 22), date(2015, 2, 28), date(2016, 10, 30),
+    date(2019, 10, 27), date(2020, 2, 1), date(2020, 11, 14),
     date(2023, 11, 12), date(2024, 1, 20), date(2024, 3, 2), date(2024, 5, 18),
     date(2025, 2, 1), date(2026, 2, 1), date(2026, 11, 8),
 })

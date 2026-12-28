@@ -67,3 +67,7 @@ node_modules/
 
 # Fundamentals fetch shards (merged into nse.db)
 data/shards/
+
+# Local price-history downloads and database backups
+data/history_raw/
+data/*.bak*
