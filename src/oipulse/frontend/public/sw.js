@@ -1,6 +1,7 @@
-/* OI Pulse service worker — stale-while-revalidate for the app shell.
+/* NSE Pulse service worker — the page itself comes from the network first (it names the
+   current build's files); its assets are stale-while-revalidate.
    Never caches /api or /ws (live data). Hand-written (no build plugin). */
-const CACHE = 'oipulse-shell-v2'
+const CACHE = 'nsepulse-shell-v5'
 
 self.addEventListener('install', () => self.skipWaiting())
 
@@ -8,8 +9,11 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     (async () => {
       const keys = await caches.keys()
-      await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      const old = keys.filter((k) => k !== CACHE)
+      await Promise.all(old.map((k) => caches.delete(k)))
       await self.clients.claim()
+      // Tabs opened from an old cache may point at files that no longer exist.
+      if (old.length) for (const tab of await self.clients.matchAll({ type: 'window' })) tab.navigate(tab.url)
     })(),
   )
 })
@@ -20,6 +24,20 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api') || url.pathname.startsWith('/ws')) return
   if (url.origin !== self.location.origin && !FONT_ORIGINS.includes(url.origin)) return
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      caches.open(CACHE).then(async (cache) => {
+        try {
+          const res = await fetch(e.request, { cache: 'no-cache' })
+          if (res.ok) cache.put(e.request, res.clone())
+          return res
+        } catch {
+          return (await cache.match(e.request)) || Response.error()
+        }
+      }),
+    )
+    return
+  }
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(e.request)

@@ -785,13 +785,26 @@ _PUBLIC_DIR = str(_HERE / "public")
 _NEW_UI_DIR = _HERE / "frontend" / "dist"
 _new_ui_ready = _NEW_UI_DIR.is_dir() and (_NEW_UI_DIR / "index.html").is_file()
 
+
+class _UiFiles(StaticFiles):
+    """Build assets have a new name per build; everything else must be checked for a newer copy.
+
+    Without this browsers keep an old index.html, which names files the next build removes."""
+
+    async def get_response(self, path, scope):
+        res = await super().get_response(path, scope)
+        fixed = path.startswith("assets/") and res.status_code == 200
+        res.headers["Cache-Control"] = "public, max-age=31536000, immutable" if fixed else "no-cache"
+        return res
+
+
 app.mount("/legacy", StaticFiles(directory=_PUBLIC_DIR, html=True), name="legacy")
 
 if _new_ui_ready:
-    app.mount("/new", StaticFiles(directory=str(_NEW_UI_DIR), html=True), name="new-ui")
+    app.mount("/new", _UiFiles(directory=str(_NEW_UI_DIR), html=True), name="new-ui")
 
 if _new_ui_ready and _os.getenv("OIPULSE_LEGACY_ROOT") != "1":
-    app.mount("/", StaticFiles(directory=str(_NEW_UI_DIR), html=True), name="root")
+    app.mount("/", _UiFiles(directory=str(_NEW_UI_DIR), html=True), name="root")
     log.info("[Main] React UI at / (legacy at /legacy)")
 else:
     app.mount("/", StaticFiles(directory=_PUBLIC_DIR, html=True), name="static")
