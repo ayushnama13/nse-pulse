@@ -25,7 +25,8 @@ def _load_benchmark_close() -> Optional[pd.Series]:
     return pd.Series(p.values["close"], index=p.day) if len(p) else None
 
 
-def compute(symbols: Optional[list[str]] = None, panel: Optional[_panel.Panel] = None) -> int:
+def compute(symbols: Optional[list[str]] = None, panel: Optional[_panel.Panel] = None,
+            since: Optional[str] = None, write_from: Optional[str] = None) -> int:
     """Refresh equity_features_eod. `panel` skips re-reading prices just adjusted."""
     if panel is None:
         panel = _load_adjusted(symbols)
@@ -34,6 +35,7 @@ def compute(symbols: Optional[list[str]] = None, panel: Optional[_panel.Panel] =
         return 0
     bench = _load_benchmark_close()
     signature = _SIGNATURE if bench is not None else _SIGNATURE[:-1]
-    written = _panel.update_features("equity_features_eod", "symbol", panel, signature, bench, symbols)
+    written = _panel.update_features("equity_features_eod", "symbol", panel, signature, bench, symbols,
+                                     since=since, write_from=write_from)
     logger.info("equity_features_eod: {} of {} rows new or changed", written, len(panel))
     return written

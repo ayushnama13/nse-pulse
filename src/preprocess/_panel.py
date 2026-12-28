@@ -54,14 +54,20 @@ def _raw_connection() -> Iterator:
 
 
 def load(table: str, name_col: str, columns: list[str],
-         names: Optional[list[str]] = None) -> Panel:
+         names: Optional[list[str]] = None, since: Optional[str] = None) -> Panel:
     """Read `columns` in a single table scan (the keys lead with date, so there is
-    no cheap way to seek by name)."""
+    no cheap way to seek by name, but reading from a date on is cheap)."""
     sql = f"SELECT {name_col}, date, {', '.join(columns)} FROM {table}"
     params: list[str] = []
-    if names:
-        sql += f" WHERE {name_col} IN ({', '.join('?' * len(names))})"
-        params = list(names)
+    where = []
+    if since:
+        where.append("date >= ?")
+        params.append(since)
+    if names is not None:
+        where.append(f"+{name_col} IN ({', '.join('?' * len(names))})")
+        params += names
+    if where:
+        sql += " WHERE " + " AND ".join(where)
 
     name_ids: dict[str, int] = {}
     day_ids: dict[str, int] = {}
@@ -233,17 +239,42 @@ def features(panel: Panel, bench: Optional[pd.Series] = None) -> dict[str, np.nd
     return result
 
 
+def _carry_peak(panel: Panel, values: dict[str, np.ndarray], stored: Panel) -> None:
+    """Measure drawdown_pct from the all-time peak when the panel starts mid-history."""
+    if not len(stored):
+        return
+    first = panel.bounds[:-1]
+    # Each name's first stored row, if it is the same day as its first panel row.
+    at = np.minimum(np.searchsorted(stored.names, panel.names), len(stored.names) - 1)
+    row = stored.bounds[at]
+    same = (stored.names[at] == panel.names) & (stored.day[row] == panel.day[first])
+    before = np.where(same, stored.values["drawdown_pct"][row], np.nan)
+    close = panel.values["close"]
+    with np.errstate(all="ignore"):
+        peak = close[first] / (1.0 + np.nan_to_num(before) / 100.0)
+        from_peak = (close / peak[panel.code] - 1.0) * 100.0
+    values["drawdown_pct"] = np.fmin(values["drawdown_pct"], from_peak)
+
+
 def update_features(table: str, name_col: str, panel: Panel, signature: list[str],
                     bench: Optional[pd.Series] = None,
-                    names: Optional[list[str]] = None, exclude: tuple[str, ...] = ()) -> int:
+                    names: Optional[list[str]] = None, exclude: tuple[str, ...] = (),
+                    since: Optional[str] = None, write_from: Optional[str] = None) -> int:
     """Compute features for `panel` and store the rows that changed.
+
+    `since` means the panel starts mid-history: rows before `write_from` only warm up the
+    indicators, and the drawdown takes the earlier peak from what is stored.
 
     `signature` lists stored columns that together react to any change in the inputs,
     which avoids reading the whole feature table back.
     """
     values = {c: v for c, v in features(panel, bench).items() if c not in exclude}
-    stored = load(table, name_col, signature, names)
+    stored = load(table, name_col, signature + (["drawdown_pct"] if since else []), names, since)
+    if since:
+        _carry_peak(panel, values, stored)
     enough = np.diff(panel.bounds)[panel.code] >= 2  # single-row names have no features
     rows = changed_rows(panel, {c: values[c] for c in signature}, stored)
     rows = rows[enough[rows]]
+    if write_from:
+        rows = rows[panel.day[rows] >= np.datetime64(write_from, "D").astype(np.int64)]
     return write(table, name_col, panel, rows, {c: v[rows] for c, v in values.items()})

@@ -7,6 +7,7 @@ from typing import Iterable, Optional
 from loguru import logger
 
 from . import (
+    _scope,
     anomaly,
     company_prices,
     corporate_adjustments,
@@ -24,11 +25,27 @@ _PRICE_INPUTS = {"bhavcopy", "corp_actions", "index_eod"}
 _ANOMALY_INPUTS = _PRICE_INPUTS | {"delivery"}
 
 
+def _prices(full: bool) -> dict[str, int]:
+    actions = corporate_adjustments.load_actions()
+    scopes, fingerprints = _scope.plan(actions, full)
+    adjusted = featured = 0
+    for scope in scopes:
+        n, panel = corporate_adjustments.adjust(scope.symbols, scope.since, actions)
+        adjusted += n
+        if panel is not None:
+            featured += equity_features.compute(scope.symbols, panel, scope.since, scope.write_from)
+        del panel
+        # Recorded group by group, so an interrupted run carries on where it stopped.
+        _scope.done({s: fingerprints[s] for s in scope.symbols})
+    return {"corporate_adjustments": adjusted, "equity_features": featured}
+
+
 def run_all(snapshot_date: Optional[date] = None,
-            scrapers: Optional[Iterable[str]] = None) -> dict[str, int]:
+            scrapers: Optional[Iterable[str]] = None, full: bool = False) -> dict[str, int]:
     """Run the preprocessors in dependency order. Returns rows written per module.
 
     `scrapers` limits the run to stages fed by those scrapers; None runs everything.
+    `full` re-checks the whole price history instead of only what can have changed.
     """
     changed = None if scrapers is None else set(scrapers)
 
@@ -39,9 +56,7 @@ def run_all(snapshot_date: Optional[date] = None,
     counts: dict[str, int] = {}
 
     if needed(_PRICE_INPUTS):
-        counts["corporate_adjustments"], panel = corporate_adjustments.adjust()
-        counts["equity_features"] = equity_features.compute(panel=panel)
-        del panel
+        counts.update(_prices(full))
     if needed(_ANOMALY_INPUTS):
         counts["price_daily"] = company_prices.compute()
     if needed({"index_eod"}):

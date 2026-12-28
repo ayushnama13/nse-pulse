@@ -1,54 +1,17 @@
 """Build adjusted OHLC by walking corp_actions backward and applying split/bonus/dividend factors."""
 from __future__ import annotations
 
-import re
 from typing import Optional
 
 import numpy as np
 import pandas as pd
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import func, select
 
+from ..scrapers.action_parse import parse_terms
 from ..storage.database import session_scope
-from ..storage.models import CorporateAction
+from ..storage.models import BhavcopyEOD, CorporateAction
 from . import _panel
-
-
-_RATIO_RE = re.compile(r"(\d+(?:\.\d+)?)\s*[:/]\s*(\d+(?:\.\d+)?)")
-_FV_RE = re.compile(r"from\s+(?:rs\.?|re\.?|inr|₹)?\s*(\d+(?:\.\d+)?).*?to\s+(?:rs\.?|re\.?|inr|₹)?\s*(\d+(?:\.\d+)?)", re.I | re.S)
-_DIVIDEND_AMT_RE = re.compile(r"(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)")
-
-
-def _split_factor(description: str) -> Optional[float]:
-    """For a split 'face value Rs.10 → Rs.1', adj_factor = 10/1 = 10 means OLD price /= 10."""
-    m = _FV_RE.search(description or "") or _RATIO_RE.search(description or "")
-    if not m:
-        return None
-    a, b = float(m.group(1)), float(m.group(2))
-    if a > 0 and b > 0:
-        return a / b
-    return None
-
-
-def _bonus_factor(description: str) -> Optional[float]:
-    """Bonus 'X:Y' means X new shares for every Y held → multiplier = (X+Y)/Y."""
-    m = _RATIO_RE.search(description or "")
-    if not m:
-        return None
-    new, held = float(m.group(1)), float(m.group(2))
-    if held > 0:
-        return (new + held) / held
-    return None
-
-
-def _dividend_amount(description: str) -> Optional[float]:
-    m = _DIVIDEND_AMT_RE.search((description or "").lower())
-    if not m:
-        return None
-    try:
-        return float(m.group(1))
-    except ValueError:
-        return None
 
 
 def _factor_for_action(action_type: str, description: str, prev_close: float | None) -> float:
@@ -57,29 +20,23 @@ def _factor_for_action(action_type: str, description: str, prev_close: float | N
 
     factor < 1 means historical prices are scaled down to align with the post-event level.
     """
-    at = (action_type or "").upper()
-    if at == "SPLIT":
-        f = _split_factor(description)
-        if f and f > 0:
-            return 1.0 / f  # historical prices divided by f
-    elif at == "BONUS":
-        f = _bonus_factor(description)
-        if f and f > 0:
-            return 1.0 / f
-    elif at == "DIVIDEND":
-        amt = _dividend_amount(description)
-        if amt and prev_close and prev_close > 0:
-            return max(0.001, 1.0 - (amt / prev_close))
-    return 1.0
+    t = parse_terms(description, action_type)
+    factor = t.price_factor / t.shares
+    if t.dividend and prev_close and prev_close > t.dividend:
+        factor *= 1.0 - t.dividend / prev_close
+    return factor
 
 
 _PRICES = ("open", "high", "low", "close")
 
 
-def _load_corp_actions() -> pd.DataFrame:
+def load_actions() -> pd.DataFrame:
+    """Actions in effect on the last stored day. Announced ones wait for their ex-date."""
     with session_scope() as s:
+        last = s.execute(select(func.max(BhavcopyEOD.date))).scalar()
         rows = s.execute(select(CorporateAction.symbol, CorporateAction.action_type,
-                                CorporateAction.description, CorporateAction.ex_date)).all()
+                                CorporateAction.description, CorporateAction.ex_date)
+                         .where(CorporateAction.ex_date <= last)).all() if last else []
     df = pd.DataFrame(rows, columns=["symbol", "action_type", "description", "ex_date"])
     return df.dropna(subset=["ex_date"]).sort_values(["symbol", "ex_date"], kind="stable")
 
@@ -104,18 +61,22 @@ def _adjustment_factors(bhav: _panel.Panel, actions: pd.DataFrame) -> np.ndarray
     return factor
 
 
-def adjust(symbols: list[str] | None = None) -> tuple[int, _panel.Panel | None]:
-    """Refresh equity_adjusted_eod. Returns (rows written, adjusted OHLC panel)."""
-    bhav = _panel.load("bhavcopy_eod", "symbol", [*_PRICES, "volume"], symbols)
+def adjust(symbols: list[str] | None = None, since: Optional[str] = None,
+           actions: Optional[pd.DataFrame] = None) -> tuple[int, _panel.Panel | None]:
+    """Refresh equity_adjusted_eod. Returns (rows written, adjusted OHLC panel).
+
+    With `since`, only rows from that date on are read; see _scope for when that is enough.
+    """
+    bhav = _panel.load("bhavcopy_eod", "symbol", [*_PRICES, "volume"], symbols, since)
     if not len(bhav):
         logger.info("No bhavcopy rows — skipping corporate adjustments.")
         return 0, None
-    factor = _adjustment_factors(bhav, _load_corp_actions())
+    factor = _adjustment_factors(bhav, load_actions() if actions is None else actions)
     new = {f"adj_{c}": bhav.values[c] * factor for c in _PRICES}
     new["adj_volume"] = np.trunc(bhav.values["volume"] / factor)
     new["adj_factor"] = factor
 
-    stored = _panel.load("equity_adjusted_eod", "symbol", list(new), symbols)
+    stored = _panel.load("equity_adjusted_eod", "symbol", list(new), symbols, since)
     rows = _panel.changed_rows(bhav, new, stored)
     del stored
     values = {c: v[rows] for c, v in new.items()}

@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from sqlalchemy import delete, func, select
 
-from src.preprocess import corporate_adjustments, equity_features, index_features, options_analytics, runner
+from src.preprocess import _scope, corporate_adjustments, equity_features, index_features, options_analytics, runner
 from src.storage.database import init_db, session_scope, upsert_records
 from src.storage.models import (
     BhavcopyEOD, CorporateAction, EquityAdjustedEOD, EquityFeaturesEOD, IndexEOD, OptionChain,
@@ -74,6 +74,19 @@ def test_new_split_rewrites_only_that_symbol(seeded):
     assert _refresh() == (0, 0, 0)
 
 
+def test_announced_split_waits_for_its_date(seeded):
+    ex = START + timedelta(days=DAYS)
+    upsert_records(CorporateAction, [{"symbol": "AAA", "action_type": "SPLIT", "ex_date": ex,
+                                      "description": "Split From Rs 10/- To Rs 2/-"}])
+    runner.run_all(scrapers=["bhavcopy", "corp_actions"])
+    assert _row(EquityAdjustedEOD, "AAA", ex - timedelta(days=1)).adj_factor == 1.0
+    bar = _bars("symbol", "AAA", [DAYS - 1], series="EQ", volume=1001)[0]
+    upsert_records(BhavcopyEOD, [{**bar, "date": ex}])
+    runner.run_all(scrapers=["bhavcopy"])
+    assert _row(EquityAdjustedEOD, "AAA", START).adj_factor == pytest.approx(0.2)
+    assert _row(EquityAdjustedEOD, "AAA", ex).adj_factor == 1.0
+
+
 def test_interrupted_run_is_repaired(seeded):
     """Adjusted prices saved but features not: the next run still fixes the features."""
     _refresh()
@@ -108,3 +121,49 @@ def test_upsert_updates_and_keeps_created_at(seeded):
     assert (after.series, after.volume, after.created_at) == ("BE", 7, before)
     with session_scope() as s:
         assert s.scalar(select(func.count()).select_from(BhavcopyEOD).where(BhavcopyEOD.symbol == "ONE")) == 1
+
+
+def _all_features():
+    cols = [c.name for c in EquityFeaturesEOD.__table__.columns if c.name != "created_at"]
+    with session_scope() as s:
+        rows = s.execute(select(*[EquityFeaturesEOD.__table__.c[c] for c in cols])
+                         .order_by(EquityFeaturesEOD.symbol, EquityFeaturesEOD.date)).all()
+    return [r[:2] for r in rows], np.array([r[2:] for r in rows], dtype=float)
+
+
+def test_recent_window_gives_the_same_values_as_full_history(monkeypatch):
+    """A daily run that reads only recent rows must store what a full run would."""
+    monkeypatch.setattr(_scope, "WINDOW_DAYS", 900)
+    init_db()
+    n = 1600
+    rng = np.random.default_rng(3)
+    names = ["PEAKED", "RARE", "PAYER"]  # PEAKED tops out long before the window starts
+    rows = {}
+    for name in names:
+        drift = np.where(np.arange(n) < 300, 0.004, -0.0005) if name == "PEAKED" else 0.0003
+        px = 100 * np.exp(np.cumsum(rng.standard_normal(n) * 0.01 + drift))
+        rows[name] = [{"date": START + timedelta(days=i), "symbol": name, "series": "EQ", "volume": 1000,
+                       "open": px[i], "high": px[i] * 1.01, "low": px[i] * 0.99, "close": px[i]}
+                      for i in range(0, n, 9 if name == "RARE" else 1)]
+    index = [{"date": START + timedelta(days=i), "index_name": "NIFTY 50", "close": 100 + i * 0.1 + i % 7}
+             for i in range(n)]
+    cut = START + timedelta(days=n - 5)
+    upsert_records(IndexEOD, index)
+    upsert_records(BhavcopyEOD, [r for v in rows.values() for r in v if r["date"] < cut])
+    runner._prices(full=False)
+    upsert_records(BhavcopyEOD, [r for v in rows.values() for r in v if r["date"] >= cut])
+    upsert_records(CorporateAction, [{"id": 1, "symbol": "PAYER", "action_type": "DIVIDEND",
+                                      "description": "Dividend Rs 5", "ex_date": cut}])
+
+    scopes, _ = _scope.plan(corporate_adjustments.load_actions())
+    assert [(s.symbols, bool(s.since)) for s in scopes] == [(["PAYER", "RARE"], False), (["PEAKED"], True)]
+    assert runner._prices(full=False)["equity_features"] < n + 200
+    keys, windowed = _all_features()
+    with session_scope() as s:
+        s.execute(delete(EquityFeaturesEOD))
+        s.execute(delete(EquityAdjustedEOD))
+    runner._prices(full=True)
+    keys_full, full = _all_features()
+    assert keys == keys_full
+    np.testing.assert_allclose(windowed, full, rtol=1e-6, atol=1e-6, equal_nan=True)
+    assert runner._prices(full=True) == {"corporate_adjustments": 0, "equity_features": 0}
