@@ -22,6 +22,7 @@ from ..alerts.triggers import REGISTRY as ALERT_TRIGGERS
 from ..portfolio import analytics as pf
 from ..portfolio import importer as pf_import
 from ..screener import engine as screener
+from ..screener import long_term
 from ..screener.dsl import ScreenerError
 from ..storage.database import get_engine, session_scope
 from ..storage.models import BhavcopyEOD
@@ -186,6 +187,12 @@ def screener_run(body: ScreenRun):
     except ScreenerError as e:
         raise HTTPException(400, str(e))
     return {"count": len(df), "columns": list(df.columns), "rows": _rows(df)}
+
+
+@router.get("/long-term")
+def long_term_ideas():
+    """The stored list; the daily update refreshes it."""
+    return long_term.latest() or {"as_of": None, "ideas": []}
 
 
 @router.get("/screener/saved")

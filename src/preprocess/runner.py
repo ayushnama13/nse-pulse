@@ -85,5 +85,13 @@ def run_all(snapshot_date: Optional[date] = None,
             logger.warning("fundamentals.compute_pe_pb failed: {}", e)
             counts["fundamentals_pe_pb"] = 0
 
+    if needed(_PRICE_INPUTS):
+        try:
+            from ..screener import long_term
+            counts["long_term_ideas"] = long_term.refresh()
+        except Exception as e:
+            logger.warning("long_term.refresh failed: {}", e)
+            counts["long_term_ideas"] = 0
+
     logger.info("Preprocessing complete: {}", counts)
     return counts
