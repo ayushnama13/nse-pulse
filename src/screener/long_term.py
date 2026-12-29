@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -30,6 +31,9 @@ PROMOTER_DROP = -5.0            # points, in any one of the last four quarters
 PROMOTER_DROP_SCORE = -5
 
 _TABLE = "CREATE TABLE IF NOT EXISTS long_term_ideas(as_of TEXT PRIMARY KEY, payload TEXT NOT NULL)"
+
+# Why each checked company passed or failed, for its own page.
+CHECKS_TABLE = "CREATE TABLE IF NOT EXISTS company_checks(symbol TEXT PRIMARY KEY, payload TEXT NOT NULL)"
 
 # Return over the next 12 months: the rule's top 20, and the average of the stocks it chose from.
 # Tested in December 2026 on annual results only, with that day's NIFTY 500 members.
@@ -61,6 +65,10 @@ class Inputs:
 def fiscal_year_out(day: pd.Timestamp) -> int:
     """Accounts for the year to March are treated as known from August."""
     return day.year if day.month >= 8 else day.year - 1
+
+
+def short_name(name: str) -> str:
+    return " ".join(re.sub(r"\s+(limited|ltd\.?)(?=\s|$)", "", str(name), flags=re.I).split())
 
 
 def _last_quarters(profit_q: pd.DataFrame, n: int = 8) -> Optional[list]:
@@ -146,6 +154,8 @@ def rank(d: Inputs) -> tuple[pd.DataFrame, dict[str, int]]:
     x["roe"] = roe.mean(axis=1)
     x["debt"] = years("debt_to_equity", 1).iloc[:, 0]
     x["momentum"] = held.iloc[-22][universe] / held.iloc[-min(249, len(held))][universe] - 1
+    a_year_ago = (pd.Timestamp(held.index[-1]) - pd.Timedelta(days=365)).date().isoformat()
+    x["year_change"] = now[universe] / held.loc[:a_year_ago].tail(1).squeeze(axis=0).reindex(universe) - 1
     x["above_200d"] = now[universe] / held.tail(200)[universe].mean() - 1
     x["best_quarter"] = pq.iloc[:, 4:].max(axis=1) / ttm
     x["vs_average"] = ttm / profit.mean(axis=1)
@@ -170,7 +180,10 @@ def rank(d: Inputs) -> tuple[pd.DataFrame, dict[str, int]]:
     ok["pe"] = 1 / ok.earn_yield
     ok["yearly_profit"] = [[*profit.loc[s].iloc[::-1], ok.ttm[s]] for s in ok.index]
     counts = {"checked": len(universe), "passed": len(ok), "shown": min(SHOWN, int(ok.score.notna().sum()))}
-    return ok.dropna(subset=["score"]).sort_values("score", ascending=False, kind="stable"), counts
+    ranked = ok.dropna(subset=["score"]).sort_values("score", ascending=False, kind="stable")
+    ranked.attrs["failed"] = {s: [c for c in checks.columns if not checks.at[s, c]]
+                              for s in universe if s not in ranked.index}
+    return ranked, counts
 
 
 def warnings(r: pd.Series) -> list[dict[str, str]]:
@@ -263,16 +276,15 @@ def refresh() -> int:
         lines = {s: price_line(g.set_index("date").v.sort_index().astype(float)) for s, g in old.groupby("symbol")}
         ideas = []
         for s, r in top.iterrows():
-            name = " ".join(str(d.names.get(s, s)).replace(" Limited", "").split())
             ideas.append({
-                "symbol": s, "name": name, "industry": r.industry, "price": _number(d.close.get(s)),
+                "symbol": s, "name": short_name(d.names.get(s, s)), "industry": r.industry, "price": _number(d.close.get(s)),
                 "market_cap": _number(d.market_cap.get(s), 0), "score": _number(r.score, 1),
                 "value": _number(r.value * 100, 1), "growth": _number(r.growth * 100, 1),
                 "trend": _number(r.trend * 100, 1), "pe": _number(r.pe, 1),
                 "sales_growth": _number(r.sales_growth * 100, 1),
                 "quarter_growth": _number(r.quarter_growth * 100, 1), "roe": _number(r.roe, 1),
                 "debt": None if r.industry == FINANCIALS else _number(r.debt),
-                "year_change": _number(r.momentum * 100, 1),
+                "year_change": _number(r.year_change * 100, 1),
                 "yearly_profit": [_number(v, 0) for v in r.yearly_profit],
                 "owners": r.owners if isinstance(r.owners, dict) else None, "owner_points": _number(r.owner_points, 0),
                 "both_buying": bool(r.both_buying),
@@ -283,6 +295,14 @@ def refresh() -> int:
         con.execute(_TABLE)
         con.execute("DELETE FROM long_term_ideas")
         con.execute("INSERT INTO long_term_ideas VALUES (?,?)", (as_of, json.dumps(payload, allow_nan=False)))
+        checks = {s: {"failed": why} for s, why in ranked.attrs["failed"].items()}
+        for n, (s, r) in enumerate(ranked.iterrows(), 1):
+            checks[s] = {"rank": n, "of": len(ranked), "score": _number(r.score, 1), "owner_points": _number(r.owner_points, 0),
+                         **{k: _number(r[k] * 100, 1) for k in ("value", "growth", "trend")}, "warnings": warnings(r)}
+        con.execute(CHECKS_TABLE)
+        con.execute("DELETE FROM company_checks")
+        con.executemany("INSERT INTO company_checks VALUES (?,?)",
+                        [(s, json.dumps(c, allow_nan=False)) for s, c in checks.items()])
         con.commit()
     logger.info("long-term ideas: {} checked, {} passed, {} shown", *counts.values())
     return len(ideas)

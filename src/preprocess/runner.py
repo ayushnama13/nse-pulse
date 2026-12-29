@@ -92,6 +92,12 @@ def run_all(snapshot_date: Optional[date] = None,
         except Exception as e:
             logger.warning("long_term.refresh failed: {}", e)
             counts["long_term_ideas"] = 0
+        try:
+            from ..screener import pages
+            counts["price_lines"] = pages.refresh_lines()
+        except Exception as e:
+            logger.warning("pages.refresh_lines failed: {}", e)
+            counts["price_lines"] = 0
 
     logger.info("Preprocessing complete: {}", counts)
     return counts

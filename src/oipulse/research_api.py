@@ -22,7 +22,7 @@ from ..alerts.triggers import REGISTRY as ALERT_TRIGGERS
 from ..portfolio import analytics as pf
 from ..portfolio import importer as pf_import
 from ..screener import engine as screener
-from ..screener import long_term
+from ..screener import long_term, pages
 from ..screener.dsl import ScreenerError
 from ..storage.database import get_engine, session_scope
 from ..storage.models import BhavcopyEOD
@@ -193,6 +193,24 @@ def screener_run(body: ScreenRun):
 def long_term_ideas():
     """The stored list; the daily update refreshes it."""
     return long_term.latest() or {"as_of": None, "ideas": []}
+
+
+@router.get("/home")
+def home_page():
+    return pages.home()
+
+
+@router.get("/companies")
+def company_names():
+    return {"companies": pages.companies()}
+
+
+@router.get("/company/{symbol}")
+def company_page(symbol: str):
+    found = pages.company(symbol)
+    if not found:
+        raise HTTPException(404, f"no prices for {symbol.upper()}")
+    return found
 
 
 @router.get("/screener/saved")
