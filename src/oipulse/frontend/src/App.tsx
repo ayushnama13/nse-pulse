@@ -33,6 +33,7 @@ const PayoffTab = lazy(() => import('./tabs/PayoffTab').then((m) => ({ default: 
 
 const MarketTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.MarketTab })))
 const TickerTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.TickerTab })))
+const CompanyTab = lazy(() => import('./tabs/research/CompanyTab').then((m) => ({ default: m.CompanyTab })))
 const LongTermTab = lazy(() => import('./tabs/research/LongTermTab').then((m) => ({ default: m.LongTermTab })))
 const IndicesTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.IndicesTab })))
 const FiiDiiTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.FiiDiiTab })))
@@ -43,7 +44,6 @@ const DataQualityTab = lazy(() => import('./tabs/research/EquityTabs').then((m) 
 const ScreenerTab = lazy(() => import('./tabs/research/EquityTabs').then((m) => ({ default: m.ScreenerTab })))
 const FDashTab = lazy(() => import('./tabs/research/FundamentalsTabs').then((m) => ({ default: m.FDashTab })))
 const FCompaniesTab = lazy(() => import('./tabs/research/FundamentalsTabs').then((m) => ({ default: m.FCompaniesTab })))
-const FCompanyTab = lazy(() => import('./tabs/research/FundamentalsTabs').then((m) => ({ default: m.FCompanyTab })))
 const FSectorsTab = lazy(() => import('./tabs/research/FundamentalsTabs').then((m) => ({ default: m.FSectorsTab })))
 const FTopTab = lazy(() => import('./tabs/research/FundamentalsTabs').then((m) => ({ default: m.FTopTab })))
 const FScreensTab = lazy(() => import('./tabs/research/FundamentalsTabs').then((m) => ({ default: m.FScreensTab })))
@@ -127,7 +127,7 @@ const TAB_COMPONENTS: Partial<Record<TabKey, ComponentType>> = {
   etf: EtfTab,
   fdash: FDashTab,
   fcompanies: FCompaniesTab,
-  fcompany: FCompanyTab,
+  fcompany: CompanyTab,
   fsectors: FSectorsTab,
   ftop: FTopTab,
   fscreens: FScreensTab,

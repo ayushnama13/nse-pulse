@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Modal, Input } from 'antd'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Modal, Input, type InputRef } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { useShell } from '@/store'
 import { TAB_ORDER } from '@/router'
 import { TAB_LABELS } from '@/nav'
 import { SYMBOLS } from '@/api/types'
 import { useForceSnapshot } from '@/api/queries'
+import { useCompanyNames } from '@/api/research'
+import { openCompany } from '@/lib/eq'
+import { findCompanies } from '@/lib/pages'
 
 interface Cmd {
   id: string
@@ -23,8 +26,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const expiry = useShell((s) => s.expiry)
   const force = useForceSnapshot()
   const snapNow = force.mutate // stable across renders (TanStack v5)
+  const names = useCompanyNames().data?.companies
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
+  const input = useRef<InputRef>(null)
 
   const commands = useMemo<Cmd[]>(() => {
     const tabs = TAB_ORDER.map((k) => ({ id: `tab:${k}`, label: `Go to ${TAB_LABELS[k]}`, hint: 'Tab', run: () => setTab(k) }))
@@ -41,8 +46,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const filtered = useMemo(() => {
     const needle = q.toLowerCase().trim()
     if (!needle) return commands
-    return commands.filter((c) => c.label.toLowerCase().includes(needle) || c.hint.toLowerCase().includes(needle))
-  }, [q, commands])
+    const found = needle.length < 2 ? [] : findCompanies(names ?? [], needle, 8).map(([s, name]) => ({ id: `co:${s}`, label: `${name} (${s})`, hint: 'Company', run: () => openCompany(s) }))
+    return [...found, ...commands.filter((c) => c.label.toLowerCase().includes(needle) || c.hint.toLowerCase().includes(needle))]
+  }, [q, commands, names])
 
   useEffect(() => {
     if (open) {
@@ -59,13 +65,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} closable={false} width={520} styles={{ body: { padding: 0 } }} style={{ top: 90 }}>
+    <Modal open={open} afterOpenChange={(o) => o && input.current?.focus()} onCancel={onClose} footer={null} closable={false} width={520} styles={{ body: { padding: 0 } }} style={{ top: 90 }}>
       <Input
+        ref={input}
         autoFocus
         size="large"
         variant="borderless"
         prefix={<SearchOutlined style={{ color: 'var(--fg-4)', marginRight: 6 }} />}
-        placeholder="Type a command…  (tabs, symbols, snapshot, theme)"
+        placeholder="Find a company or a page"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {

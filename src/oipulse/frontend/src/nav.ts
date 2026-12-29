@@ -93,7 +93,7 @@ export const MENUS: Menu[] = [
     items: [
       { key: 'fdash', label: 'Overview', description: 'Fundamentals dashboard and valuation overview' },
       { key: 'fcompanies', label: 'Companies', description: 'Comprehensive list of listed companies' },
-      { key: 'fcompany', label: 'Company', description: 'Detailed financial statements and ratios' },
+      { key: 'fcompany', label: 'Company', description: 'Price, profit, owners and checks for one company' },
       { key: 'fsectors', label: 'Sectors', description: 'Sector-wise financial performance and metrics' },
       { key: 'ftop', label: 'Top Scored', description: 'Top fundamentally scored companies' },
       { key: 'fscreens', label: 'Screens', description: 'Fundamental screening presets' },

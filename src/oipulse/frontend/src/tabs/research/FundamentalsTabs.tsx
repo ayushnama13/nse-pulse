@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Button, Descriptions, Input, InputNumber, Select, Space, Tag } from 'antd'
 import { EChart } from '@/charts/EChart'
 import { DataTable, Q, Section, cell } from '@/components/DataTable'
-import { openCompany, useEq } from '@/lib/eq'
+import { openCompany } from '@/lib/eq'
 import { fSql, useFund, type Row } from '@/api/research'
 
 const co = (s: string) => openCompany(s)
@@ -80,34 +80,25 @@ export function FCompaniesTab() {
   )
 }
 
-export function FCompanyTab() {
-  const sym = useEq((s) => s.symbol)
-  const set = useEq((s) => s.set)
-  const q = useFund(`/company/${encodeURIComponent(sym)}`)
+/** Every table we hold for a company; the Company page shows it on request. */
+export function CompanyNumbers({ symbol }: { symbol: string }) {
+  const q = useFund(`/company/${encodeURIComponent(symbol)}`)
   return (
-    <>
-      <Input.Search defaultValue={sym} enterButton="Load" onSearch={(v) => set(v.trim())} style={{ width: 260, marginBottom: 12 }} />
-      <Q q={q}>
-        {(d: any) => {
-          const pc = d.price_chart, rc = d.rev_chart, ra = d.ratio_chart, sh = d.sh_chart
-          return (
-            <>
-              <Section title={d.company?.name ?? sym} extra={d.score?.composite_score != null && <Tag color="gold">score {cell(d.score.composite_score)}</Tag>}>
-                <Auto v={d.company} />
-              </Section>
-              {d.flags && <Section title="Risk flags"><Auto v={d.flag_details ?? d.flags} /></Section>}
-              {pc && <Section title="Price"><EChart height={320} option={{ ...lineChart(pc.dates, { Close: pc.close }), dataZoom: [{ type: 'inside' }] }} /></Section>}
-              {rc && <Section title="Revenue & PAT (₹ Cr)"><EChart height={280} option={lineChart(rc.years, { Revenue: rc.revenue_cr, PAT: rc.pat_cr }, true)} /></Section>}
-              {ra && <Section title="ROE / ROCE / D-E"><EChart height={280} option={lineChart(ra.years, { ROE: ra.roe, ROCE: ra.roce, 'D/E': ra.de })} /></Section>}
-              {sh && <Section title="Shareholding %"><EChart height={280} option={lineChart(sh.quarters, { Promoter: sh.promoter, FII: sh.fii, DII: sh.dii })} /></Section>}
-              {(['val', 'tech', 'score'] as const).map((k) => d[k] && <Section key={k} title={k === 'val' ? 'Valuation' : k === 'tech' ? 'Technicals' : 'Scores'}><Auto v={d[k]} /></Section>)}
-              {([['fin_annual', 'Annual financials'], ['fin_qtr', 'Quarterly'], ['bs', 'Balance sheet'], ['cf', 'Cash flow'], ['ratios', 'Ratios'], ['growth', 'Growth'], ['sh', 'Shareholding'], ['peers', 'Peers']] as const)
-                .map(([k, t]) => isRows(d[k]) && <Section key={k} title={t}><DataTable rows={d[k]} link={{ symbol: co }} /></Section>)}
-            </>
-          )
-        }}
-      </Q>
-    </>
+    <Q q={q}>
+      {(d: any) => {
+        const ra = d.ratio_chart
+        return (
+          <>
+            <Section title="About"><Auto v={d.company} /></Section>
+            {d.flags && <Section title="Risk flags"><Auto v={d.flag_details ?? d.flags} /></Section>}
+            {ra && <Section title="ROE / ROCE / D-E"><EChart height={280} option={lineChart(ra.years, { ROE: ra.roe, ROCE: ra.roce, 'D/E': ra.de })} /></Section>}
+            {(['val', 'tech', 'score'] as const).map((k) => d[k] && <Section key={k} title={k === 'val' ? 'Valuation' : k === 'tech' ? 'Technicals' : 'Scores'}><Auto v={d[k]} /></Section>)}
+            {([['fin_annual', 'Annual financials'], ['fin_qtr', 'Quarterly'], ['bs', 'Balance sheet'], ['cf', 'Cash flow'], ['ratios', 'Ratios'], ['growth', 'Growth'], ['sh', 'Shareholding'], ['peers', 'Peers']] as const)
+              .map(([k, t]) => isRows(d[k]) && <Section key={k} title={t}><DataTable rows={d[k]} link={{ symbol: co }} /></Section>)}
+          </>
+        )
+      }}
+    </Q>
   )
 }
 

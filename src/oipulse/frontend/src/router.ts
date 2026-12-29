@@ -11,6 +11,7 @@
 
 import { useEffect } from 'react'
 import { useShell } from './store'
+import { useEq } from './lib/eq'
 import { SYMBOLS } from './api/types'
 import { NAV_GROUPS } from './nav'
 
@@ -21,6 +22,7 @@ export type TabKey = string
 interface HashState {
   tab?: string
   sym?: string
+  co?: string
 }
 
 export function readHash(): HashState {
@@ -33,8 +35,10 @@ export function readHash(): HashState {
   return out
 }
 
-function writeHash(tab: string, sym: string) {
-  const next = `#tab=${tab}&sym=${sym}`
+const COMPANY_TABS = ['fcompany', 'ticker']
+
+function writeHash(tab: string, sym: string, co: string) {
+  const next = `#tab=${tab}&sym=${sym}${COMPANY_TABS.includes(tab) ? `&co=${encodeURIComponent(co)}` : ''}`
   if (window.location.hash !== next) {
     history.replaceState(null, '', next)
   }
@@ -44,6 +48,7 @@ function writeHash(tab: string, sym: string) {
 export function useHashSync() {
   const tab = useShell((s) => s.tab)
   const symbol = useShell((s) => s.symbol)
+  const company = useEq((s) => s.symbol)
   const setTab = useShell((s) => s.setTab)
   const setSymbol = useShell((s) => s.setSymbol)
 
@@ -55,6 +60,7 @@ export function useHashSync() {
       const h = readHash()
       const cur = useShell.getState()
       if (h.tab && h.tab !== cur.tab && (TAB_ORDER as readonly string[]).includes(h.tab)) setTab(h.tab)
+      if (h.co && h.co.toUpperCase() !== useEq.getState().symbol) useEq.getState().set(h.co)
       const sym = h.sym?.toUpperCase()
       if (sym && sym !== cur.symbol && (SYMBOLS as string[]).includes(sym)) setSymbol(sym)
     }
@@ -65,6 +71,6 @@ export function useHashSync() {
 
   // store → hash
   useEffect(() => {
-    writeHash(tab, symbol)
-  }, [tab, symbol])
+    writeHash(tab, symbol, company)
+  }, [tab, symbol, company])
 }
