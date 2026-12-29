@@ -52,9 +52,16 @@ def test_fundamentals_web_routes(tmpdb):
 
 
 def test_oipulse_api(tmp_path, monkeypatch):
-    monkeypatch.setenv("OIPULSE_DB", str(tmp_path / "oi.db"))
     from fastapi.testclient import TestClient
-    from src.oipulse import main
+    from src.oipulse import db, main, scheduler
+
+    async def no_snapshots():
+        """The real loop fetches live data during market hours."""
+
+    # The path is read at import, so another test may already have opened the real database.
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "oi.db")
+    monkeypatch.setattr(db, "_conn", None)
+    monkeypatch.setattr(scheduler, "snapshot_loop", no_snapshots)
     with TestClient(main.app) as c:
         r = c.get("/api/snapshots?symbol=NIFTY")
         assert r.status_code == 200 and r.json()["snapshots"] == []
