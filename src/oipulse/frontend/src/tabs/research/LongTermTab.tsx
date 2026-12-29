@@ -1,12 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { App as AntApp } from 'antd'
 import { GlassEmpty, GlassLoader } from '@/components/Glass'
-import { rDelete, rPost, useLongTerm, useRMutation, useWatchlists, type Idea } from '@/api/research'
+import { useLongTerm, useSavedIdeas, type Idea } from '@/api/research'
 import { openCompany } from '@/lib/eq'
-import { num, points, signedPct, logPath, stakePath, placeLabels, mapX, mapY, type Dot } from '@/lib/ideas'
+import { num, points, signedPct, logPath, placeLabels, mapX, mapY, type Dot } from '@/lib/ideas'
+import { Owners } from './Owners'
 import './long-term.css'
 
-const WATCHLIST = 'Long-term ideas'
 const FIRST_ROWS = 12
 const KINDS: [string, string][] = [
   ['peak', 'Profit may be at a peak'],
@@ -23,12 +23,6 @@ const OWNER_FILTERS: [string, string][] = [
   ['both', 'Both buying'],
   ['selling', 'Both selling'],
 ]
-const OWNER_ROWS = [
-  ['promoter', 'Promoters', 'var(--primary)'],
-  ['fii', 'FII', 'var(--rest)'],
-  ['dii', 'DII', 'var(--dii)'],
-  ['public', 'Public', 'var(--third)'],
-] as const
 const flow = (i: Idea) => (i.fii_quarter == null || i.dii_quarter == null ? null : i.fii_quarter + i.dii_quarter)
 const KIND_LABEL = Object.fromEntries(KINDS)
 type SortKey = 'score' | 'pe' | 'quarter_growth' | 'year_change' | 'flow'
@@ -92,33 +86,6 @@ function IdeaMap({ ideas, selected, matches, onPick }: { ideas: Idea[]; selected
           </span>
         )
       })}
-    </div>
-  )
-}
-
-function Owners({ idea }: { idea: Idea }) {
-  const o = idea.owners
-  if (!o) return null
-  const last = o.quarters.length - 1
-  const month = new Date(`${o.quarters[last]}T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
-  const rows = OWNER_ROWS.filter(([k]) => o[k][last] != null)
-  return (
-    <div>
-      <div className="lt-between"><b>Who owns it</b><span className="dim small">{month}</span></div>
-      <div className="lt-owned" aria-hidden="true">{rows.map(([k, , colour]) => <i key={k} style={{ flexGrow: o[k][last]!, background: colour }} />)}</div>
-      <table className="lt-owners">
-        <thead><tr><th scope="col" className="left">Holder</th><th scope="col" className="left">3 years</th><th scope="col">Now</th><th scope="col">Quarter</th><th scope="col">Year</th></tr></thead>
-        <tbody>{rows.map(([k, label, colour]) => (
-          <tr key={k}>
-            <th scope="row" className="left"><i style={{ background: colour }} />{label}</th>
-            <td className="left"><svg viewBox="0 0 80 22" preserveAspectRatio="none" aria-hidden="true"><path d={stakePath(o[k], 80, 22)} fill="none" stroke="var(--primary)" strokeWidth={2} vectorEffect="non-scaling-stroke" /></svg></td>
-            <td>{num(o[k][last], 1)}%</td>
-            <td>{points(idea[`${k}_quarter`])}</td>
-            <td>{points(idea[`${k}_year`])}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-      <p className="dim small">Changes are in percentage points.{idea.owner_points > 0 && ` Score raised by ${idea.owner_points} because FIIs and DIIs both bought.`}{idea.owner_points < 0 && ` Score cut by ${-idea.owner_points} because the promoters' stake fell sharply.`}</p>
     </div>
   )
 }
@@ -209,17 +176,13 @@ function Track({ rows }: { rows: { start: string; rule: number; pool: number }[]
 
 export function LongTermTab() {
   const { data, isLoading, error } = useLongTerm()
-  const lists = useWatchlists().data?.watchlists as Record<string, string[]> | undefined
-  const saved = useMemo(() => new Set(lists?.[WATCHLIST] ?? []), [lists])
+  const { saved, toggle } = useSavedIdeas()
   const { message } = AntApp.useApp()
   const [picked, setPicked] = useState<string | null>(null)
   const [filter, setFilter] = useState('all')
   const [find, setFind] = useState('')
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'score', desc: true })
   const [all, setAll] = useState(false)
-  const save = useRMutation((s: string) => saved.has(s)
-    ? rDelete(`/watchlists/${encodeURIComponent(WATCHLIST)}/${encodeURIComponent(s)}`)
-    : rPost('/watchlists', { name: WATCHLIST, symbol: s }))
 
   if (isLoading) return <GlassLoader pad={72} />
   if (error) return <GlassEmpty description="Could not load the ideas. Check that the server is running, then reload." />
@@ -253,7 +216,7 @@ export function LongTermTab() {
             <IdeaMap ideas={ideas} selected={idea.symbol} matches={matches} onPick={setPicked} />
             <p className="dim small">Across: price as a multiple of yearly profit (P/E). Up: profit in the latest quarter against the same quarter a year before.</p>
           </section>
-          <Detail idea={idea} saved={saved.has(idea.symbol)} saving={save.isPending} onSave={() => save.mutate(idea.symbol, { onError: () => message.error('Could not save. Please try again.') })} />
+          <Detail idea={idea} saved={saved.has(idea.symbol)} saving={toggle.isPending} onSave={() => toggle.mutate(idea.symbol, { onError: () => message.error('Could not save. Please try again.') })} />
         </div>
       </section>
 

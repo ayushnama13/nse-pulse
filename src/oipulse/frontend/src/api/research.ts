@@ -21,16 +21,19 @@ export const useSavedScreens = () => get('r', '/research/screener/saved')
 export const usePortfolio = (name = 'default') => get('r', '/research/portfolio', { name })
 export const useAlerts = () => get('r', '/research/alerts')
 
-export interface Idea {
+export interface OwnerInfo {
+  owners: { quarters: string[]; promoter: (number | null)[]; fii: (number | null)[]; dii: (number | null)[]; public: (number | null)[] } | null
+  owner_points?: number | null
+  promoter_quarter: number | null; fii_quarter: number | null; dii_quarter: number | null; public_quarter: number | null
+  promoter_year: number | null; fii_year: number | null; dii_year: number | null; public_year: number | null
+}
+export interface Idea extends OwnerInfo {
   symbol: string; name: string; industry: string; price: number | null; market_cap: number | null
   score: number; value: number; growth: number; trend: number
   pe: number | null; sales_growth: number | null; quarter_growth: number | null; roe: number | null; debt: number | null; year_change: number | null
   yearly_profit: (number | null)[]; first_year: number
   warnings: { kind: string; text: string }[]
-  owners: { quarters: string[]; promoter: (number | null)[]; fii: (number | null)[]; dii: (number | null)[]; public: (number | null)[] } | null
   owner_points: number; both_buying: boolean
-  promoter_quarter: number | null; fii_quarter: number | null; dii_quarter: number | null; public_quarter: number | null
-  promoter_year: number | null; fii_year: number | null; dii_year: number | null; public_year: number | null
   line: { since: string; times: number; points: number[] }
 }
 export interface LongTerm {
@@ -39,6 +42,49 @@ export interface LongTerm {
 }
 export const useLongTerm = () => get<LongTerm>('r', '/research/long-term')
 export const useWatchlists = () => get('r', '/research/watchlists')
+
+const IDEAS_LIST = 'Long-term ideas'
+/** The "Long-term ideas" watchlist, and a mutation that adds or removes a symbol. */
+export function useSavedIdeas() {
+  const saved = new Set<string>(useWatchlists().data?.watchlists?.[IDEAS_LIST] ?? [])
+  const toggle = useRMutation((s: string) => saved.has(s)
+    ? rDelete(`/watchlists/${encodeURIComponent(IDEAS_LIST)}/${encodeURIComponent(s)}`)
+    : rPost('/watchlists', { name: IDEAS_LIST, symbol: s }))
+  return { saved, toggle }
+}
+
+export type Point = [string, number]
+export interface Mover { symbol: string; name: string; move: number }
+export interface NewsItem { title: string; link: string; source: string; date: string }
+export interface HomeData {
+  as_of: string | null; close: number; move: number; month: Point[]; year: Point[]
+  sectors: { name: string; move: number }[]
+  stocks_day: string; breadth: { up: number; down: number; flat: number }; up: Mover[]; down: Mover[]
+  fii: { date: string; net: number } | null; dii: { date: string; net: number } | null
+  vix: { date: string; close: number; move: number | null } | null
+  news: NewsItem[]
+}
+export const useHome = () => get<HomeData>('r', '/research/home')
+
+export interface Check {
+  rank?: number; of?: number; score?: number; owner_points?: number; value?: number; growth?: number; trend?: number
+  warnings?: { kind: string; text: string }[]; failed?: string[]
+}
+export interface CompanyData extends OwnerInfo {
+  symbol: string; name: string; industry: string | null; as_of: string; last_traded: string
+  price: number | null; market_cap: number | null; year_change: number | null
+  line: { month: Point[]; week: Point[]; first: Point | null }
+  results: {
+    years: { year: number; sales: number | null; profit: number }[]; quarters: { end: string; sales: number | null; profit: number }[]
+    ttm_profit: number | null; ttm_is_newer: boolean; sales_growth: number | null; quarter_growth: number | null
+  }
+  lender: boolean; pe: number | null; roe: number | null; debt: number | null; shareholders: number | null
+  dividends: { date: string; amount: number }[]; dividend_yield: number | null
+  check: Check | null; coming_up: { date: string; what: string }[]; news: NewsItem[]
+  peers: { symbol: string; name: string; market_cap: number; pe: number | null; roe: number | null; quarter_growth: number | null; year_change: number | null }[]
+}
+export const useCompany = (symbol: string) => get<CompanyData>('r', `/research/company/${encodeURIComponent(symbol)}`, undefined, !!symbol)
+export const useCompanyNames = () => get<{ companies: [string, string][] }>('r', '/research/companies')
 
 export const useFund = (path: string, params?: P, enabled = true) => get('f', `/fundamentals${path}`, params, enabled)
 
